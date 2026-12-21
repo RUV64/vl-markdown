@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { parseHTML } from "linkedom";
 
-import { applyDataUriImages, applyImageCaptions } from "../src/render/images";
+import { applyDataUriImages, applyImageAttributes, applyImageCaptions, parseImageAttributes } from "../src/render/images";
 
 function doc(body: string): Document {
   return parseHTML(`<html><body>${body}</body></html>`).document as unknown as Document;
@@ -103,4 +103,57 @@ test("applyImageCaptions: секция — сам абзац (корень то�
   const fig = d.querySelector("figure.vl-figure")!;
   assert.ok(fig.querySelector("img"), "картинка должна остаться внутри figure");
   assert.equal(fig.querySelector("figcaption")!.textContent, "Градиент");
+});
+
+test("parseImageAttributes: классы, id, размеры, обтекание", () => {
+  const attrs = parseImageAttributes("align=right width=200px height=40% .sidebar #pic")!;
+  assert.deepEqual(attrs.classes, ["sidebar"]);
+  assert.equal(attrs.id, "pic");
+  assert.equal(attrs.width, "200px");
+  assert.equal(attrs.height, "40%");
+  assert.equal(attrs.align, "right");
+});
+
+test("parseImageAttributes: пустой и неизвестный блок — null", () => {
+  assert.equal(parseImageAttributes(""), null);
+  assert.equal(parseImageAttributes("nope"), null);
+});
+
+test("parseImageAttributes: метка {#fig:label} — не атрибут картинки", () => {
+  assert.equal(parseImageAttributes("#fig:gradient"), null);
+});
+
+test("applyImageAttributes: атрибуты применяются к <img>, текст убран", () => {
+  const d = doc('<p><img src="pic.png" alt="">{align=right width=200px .sidebar #pic}</p>');
+  applyImageAttributes(d.body);
+  const img = d.querySelector("img")!;
+  assert.equal(img.id, "pic");
+  assert.ok(img.classList.contains("sidebar"));
+  assert.ok(img.classList.contains("vl-float-right"));
+  assert.equal((img as HTMLElement).style.width, "200px");
+  assert.doesNotMatch(d.querySelector("p")!.textContent ?? "", /\{/);
+});
+
+test("applyImageAttributes: {#fig:label} остаётся (метка кросс-ссылки)", () => {
+  const d = doc('<p><img src="pic.png" alt="Схема">{#fig:gradient}</p>');
+  applyImageAttributes(d.body);
+  assert.equal(d.querySelector("img")!.id, "");
+  assert.match(d.querySelector("p")!.textContent ?? "", /\{#fig:gradient\}/);
+});
+
+test("applyImageAttributes: обтекание переносится на figure при подписи", () => {
+  const d = doc('<p><img src="pic.png" alt="Схема">{align=left}</p>');
+  applyImageAttributes(d.body);
+  applyImageCaptions(d.body);
+  const fig = d.querySelector("figure.vl-figure")!;
+  assert.ok(fig.classList.contains("vl-float-left"));
+  assert.equal(d.querySelectorAll("p").length, 0);
+});
+
+test("applyImageAttributes: идемпотентно", () => {
+  const d = doc('<p><img src="pic.png" alt="">{width=100px}</p>');
+  applyImageAttributes(d.body);
+  applyImageAttributes(d.body);
+  assert.equal((d.querySelector("img") as HTMLElement).style.width, "100px");
+  assert.equal(d.querySelectorAll(".vl-float-right").length, 0);
 });

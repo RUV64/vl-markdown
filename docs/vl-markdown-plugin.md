@@ -385,6 +385,15 @@ DEFAULTS = {
   (`render/code-regions.ts`); `render/labels.ts` (подписи);
   `deflist.ts::parseDefListRanges`; `mmd-table.ts::tableCaption`; бандл —
   `charset: utf8`. Проверочный vault — `docs/test-vault/`.
+- **Волна 6 (канон `e90bcba`)**: обтекание и вынос на поля:
+  - атрибуты строчных картинок (`attrs_inline`, Pure §6) — `applyImageAttributes`
+    / `parseImageAttributes` (`render/images.ts`): `.class`, `#id`, `width`/
+    `height`, `align=left|right` (**обтекание**, не выравнивание); `{#kind:label}`
+    не трогается (метка кросс-ссылки);
+  - `{figure}`/`{image}`: `:align: left|right` — `float`, `:figclass: margin` —
+    вынос на поля;
+  - директива `{margin}` (и форма `:::{margin}`) → `.vl-margin` (боковое поле);
+  - CSS: `.vl-float-left|right`, `.vl-margin`.
 
 Тесты (`pnpm test`, node:test + linkedom):
 `tests/{mmd-table,blocks,fences,deflist,refs,math,images,myst,subst,xref,roles,index-term,citations,chips,columns,labels,code-regions,pipeline}.test.ts`

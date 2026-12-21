@@ -1,8 +1,11 @@
 /**
- * Изображения: подпись из alt-текста и разрешение `data:image/…` вложений.
+ * Изображения: подпись из alt-текста, атрибуты строчных картинок и разрешение
+ * `data:image/…` вложений.
  *
  * - `![Градиент](assets/pixel.png)` → `<figure class="vl-figure">` с
  *   `<figcaption>Градиент</figcaption>` под картинкой.
+ * - `![Схема](pic.png){align=right width=200px .sidebar #pic}` — атрибуты
+ *   строчной картинки (`attrs_inline`, VL Markdown Pure §6) применяются к `<img>`.
  * - `![Точка](data:image/svg+xml;utf8,![[svg.svg]])` — VaultLine подставляет
  *   содержимое `![[svg.svg]]` внутрь data-URI; здесь делаем то же (Obsidian
  *   сам вложение внутри URL не раскрывает).
@@ -14,10 +17,99 @@ export type FileReader = (name: string) => Promise<string | null>;
 
 const DATA_IMAGE_RE = /^data:image\//i;
 
+/** Атрибуты строчной картинки: `{align=… width=… height=… .class #id}`. */
+export interface ImageAttributes {
+  classes: string[];
+  id: string;
+  width: string;
+  height: string;
+  /** `left` / `right` — обтекание текстом (`float`); иначе пусто. */
+  align: string;
+}
+
+const EMPTY_ATTRS: ImageAttributes = { classes: [], id: "", width: "", height: "", align: "" };
+
 function basename(src: string): string {
   const clean = src.split(/[?#]/)[0];
   const parts = clean.split(/[\\/]/);
   return parts[parts.length - 1] ?? "";
+}
+
+/**
+ * Разбирает содержимое блока `{…}` в атрибуты картинки.
+ *
+ * Возвращает `null`, если блок не похож на атрибуты картинки: пустой, без
+ * распознанных ключей или содержит метку кросс-ссылки `{#kind:label}` (её
+ * обрабатывает `xref.ts`, трогать нельзя).
+ */
+export function parseImageAttributes(block: string): ImageAttributes | null {
+  const attrs: ImageAttributes = { ...EMPTY_ATTRS, classes: [] };
+  let recognized = false;
+  for (const token of block.trim().split(/\s+/)) {
+    if (!token) continue;
+    if (token.startsWith(".")) {
+      attrs.classes.push(token.slice(1));
+      recognized = true;
+    } else if (token.startsWith("#")) {
+      const id = token.slice(1);
+      if (id.includes(":")) return null; // `{#fig:label}` — метка, не атрибут
+      attrs.id = id;
+      recognized = true;
+    } else {
+      const eq = token.indexOf("=");
+      if (eq === -1) continue;
+      const key = token.slice(0, eq);
+      const value = token.slice(eq + 1);
+      if (key === "width") attrs.width = value;
+      else if (key === "height") attrs.height = value;
+      else if (key === "align") attrs.align = value.toLowerCase();
+      else continue;
+      recognized = true;
+    }
+  }
+  return recognized ? attrs : null;
+}
+
+/** Применяет разобранные атрибуты к `<img>`. */
+function applyImageAttrs(img: Element, attrs: ImageAttributes): void {
+  for (const cls of attrs.classes) img.classList.add(cls);
+  if (attrs.id) img.id = attrs.id;
+  const style = (img as HTMLElement).style;
+  if (attrs.width) style.width = attrs.width;
+  if (attrs.height) style.height = attrs.height;
+  if (attrs.align === "left" || attrs.align === "right") img.classList.add(`vl-float-${attrs.align}`);
+}
+
+/** Текстовый узел сразу после картинки (или после ссылки-обёртки `<a>`). */
+function attrTextNodeAfter(img: Element): Node | null {
+  const next = img.nextSibling;
+  if (next && next.nodeType === 3) return next;
+  const parent = img.parentElement;
+  if (parent && parent.tagName === "A") {
+    const after = parent.nextSibling;
+    if (after && after.nodeType === 3) return after;
+  }
+  return null;
+}
+
+/**
+ * Применяет блок `{…}` сразу после строчной картинки к самой картинке
+ * (`attrs_inline`): классы, `#id`, `width`/`height`, `align=left|right` (обтекание).
+ */
+export function applyImageAttributes(root: ParentNode): void {
+  for (const img of queryAll<HTMLElement>(root, "img")) {
+    if (img.dataset.vlImgAttrs === "1") continue;
+    const node = attrTextNodeAfter(img);
+    if (!node) continue;
+    const data = node.nodeValue ?? "";
+    const m = /^\s*\{([^{}]*)\}/.exec(data);
+    if (!m) continue;
+    const attrs = parseImageAttributes(m[1]);
+    if (!attrs) continue;
+    applyImageAttrs(img, attrs);
+    node.nodeValue = data.slice(m[0].length);
+    img.dataset.vlImgAttrs = "1";
+  }
 }
 
 /** Подпись под изображением (alt-текст), кроме картинок без alt/с alt-именем. */
@@ -38,6 +130,9 @@ export function applyImageCaptions(root: ParentNode): void {
 
     const figure = doc.createElement("figure");
     figure.className = "vl-figure";
+    // Обтекание `{align=left|right}` — свойство блока: переносим класс на figure.
+    const floatClass = Array.from(el.classList).find((c) => c.startsWith("vl-float-"));
+    if (floatClass) figure.classList.add(floatClass);
     const caption = doc.createElement("figcaption");
     caption.className = "vl-figcaption";
     caption.textContent = alt;

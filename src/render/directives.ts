@@ -86,11 +86,15 @@ async function renderFigure(ctx: DirectiveContext, req: DirectiveRequest, target
   const alt = req.options.alt || "";
   const caption = req.body.trim();
   const name = req.options.name || req.options.label || "";
-  const align = req.options.align || "";
+  // `:align: left|right` — обтекание текстом (`float`); `center` и прочее — выравнивание.
+  const align = (req.options.align || "").toLowerCase();
   const width = req.options.width || "";
+  const figclass = (req.options.figclass || "").trim();
 
   const figure = doc.createElement("figure");
-  figure.className = "myst-figure" + (align ? ` align-${align}` : "");
+  figure.className = "myst-figure";
+  if (align) figure.classList.add(`align-${align}`);
+  for (const cls of figclass.split(/\s+/)) if (cls) figure.classList.add(cls);
   if (name) figure.id = name;
 
   const holder = doc.createElement("div");
@@ -190,6 +194,15 @@ export async function renderDirective(
 
   if (name === "figure" || name === "image") {
     await renderFigure(ctx, req, target);
+    return;
+  }
+
+  if (name === "margin") {
+    // Вынос блока на боковое поле (узкая колонка сбоку).
+    const box = doc.createElement("div");
+    box.className = "vl-margin";
+    target.appendChild(box);
+    if (body.trim()) await render(ctx, box, body);
     return;
   }
 

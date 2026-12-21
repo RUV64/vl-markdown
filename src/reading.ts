@@ -28,7 +28,7 @@ import {
 import { renderDirective, type DirectiveContext } from "./render/directives";
 import { parseCodeFences } from "./render/code-regions";
 import { applyFencesToSection, parseFenceBlocks, type FenceBlock } from "./render/fences";
-import { applyDataUriImages, applyImageCaptions } from "./render/images";
+import { applyDataUriImages, applyImageAttributes, applyImageCaptions } from "./render/images";
 import { parseDirectiveOptions } from "./render/myst";
 import { docNode, termNode } from "./render/refs";
 import { findGridBlocks } from "./render/grid-table";
@@ -482,6 +482,7 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     }
 
     await step("data-uri-images", () => applyDataUriImages(el, (name) => readEmbed(app, name, ctx.sourcePath)));
+    await step("image-attributes", () => applyImageAttributes(el));
     await step("image-captions", () => applyImageCaptions(el));
     if (s.enableMath) await step("math-fences", () => applyMathFences(el));
 

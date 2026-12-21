@@ -134,7 +134,7 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 | `render/myst.ts` | MyST: разбор опций/тела, `parseDirectiveFences`, `listTableToMarkdown`, `glossaryEntries`, `ADMONITIONS`, `evalCondition`, `resolveConditional`, `collectIndexTerms`, `parseSnippets`, `directiveConstruct` |
 | `render/subst.ts` | подстановки `{{ … }}` (фильтры, сниппеты, `parseDefines`) |
 | `render/math.ts` | `parseMathFences` (```` ```math ````) |
-| `render/images.ts` | alt-подписи, `resolveDataUriInline` (`data:image/…![[file]]…`) |
+| `render/images.ts` | alt-подписи, атрибуты строчных картинок (`attrs_inline`: `.class`/`#id`/`width`/`height`/`align=left\|right`), `resolveDataUriInline` (`data:image/…![[file]]…`) |
 | `render/attributes.ts` | `{#id}`/`{.class}`/`{-}`/`^ref` (юникод-идентификаторы, `\p{L}`) |
 | `render/xref.ts` | метки `{#kind:label}`/`(label)=`/`:name:`, ссылки `[#…]` (терпимы пробелы), `unwrapBracketTags`, `resolveLabel` |
 | `render/roles.ts`, `refs.ts`, `index-term.ts`, `citations.ts`, `chips.ts`, `columns.ts`, `embeds.ts` | роли, указатель, цитаты, чипы, колонки, трансклюзия блоков с не-ASCII id |
@@ -215,6 +215,8 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 | `:::{div} text-center\|text-end\|text-justify` | ✅ | ✅ | `blocks`/`fences` |
 | Атрибуты `{#id}`/`{.class}`/`{-}`/`^ref` (кириллица тоже) | ✅ (скрыты) | слабая разметка | `attributes` |
 | Картинки: alt-подпись под картинкой | ✅ | — | `images` + CSS `.vl-figure` |
+| Атрибуты строчной картинки `{align=… width=… .class #id}` (`float` — обтекание) | ✅ | — | `images` + CSS `.vl-float-*` |
+| Вынос на поля: `{figure}:figclass: margin` / `{margin}` / `:::{margin}` | ✅ | — | `directives`, `fences` + CSS `.vl-margin` |
 | `data:image/…![[file]]` | ✅ | ✅ (виджет) | `images`, `livepreview` |
 | Формулы: `$…$`, `$$…$$`, `$$…$$` + `{#eq:}` отдельной строкой, ```` ```math ```` | ✅ | ✅ (виджет для `MathFence`) | `math`, CSS |
 | Кросс-ссылки `{#kind:label}`/`(label)=`/`[#…]`/`{ref}`/`{numref}` | ✅ | ✅ (инлайн, клик → объявление) | `xref`, `roles` |
@@ -242,7 +244,10 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   при ложном условии блок **скрывается** (как VaultLine); в **live** тело
   показывается (чтобы можно было править).
 - **`{figure}`/`{image}`** → `<figure class="myst-figure">` (`:alt:`, `:name:` → id,
-  `:align:`, `:width:`).
+  `:width:`); `:align: left|right` — **обтекание** (`float`), `:figclass: margin` —
+  **вынос на поля**.
+- **`{margin}`** → `<div class="vl-margin">` (блок на боковом поле); форма
+  `:::{margin}` — через `fences.ts` (класс `vl-margin`).
 - **`{table}`** → подпись + таблица; **`{list-table}`** → GFM-таблица из списка.
 - **`{code-block}`/`{code}`/`{code-cell}`** → код с подписью.
 - **`{appendix}`** → `<section class="myst-appendix">`; **`{glossary}`** → `<dl>`.
@@ -373,3 +378,9 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   стенд в четырёх режимах + проверка ссылок vault, команды `version:bump` /
   `deploy:vault` / `release:local`. **Убрана** перерисовка секции из-за формулы с
   меткой. Тесты: 110 → 166.
+- **Волна 6 (канон e90bcba):** атрибуты строчных картинок (`attrs_inline`,
+  Pure §6) — `applyImageAttributes`/`parseImageAttributes`: `.class`/`#id`/
+  `width`/`height`/`align=left|right` (обтекание); `{figure}`/`{image}`:
+  `:align: left|right` — `float`, `:figclass: margin` — вынос на поля; директива
+  `{margin}` (+ `:::{margin}`) → `.vl-margin`; CSS `.vl-float-*`/`.vl-margin`.
+  Тесты: 166 → 174.

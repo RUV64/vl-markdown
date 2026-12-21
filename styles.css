@@ -225,6 +225,41 @@
   margin-top: 0.3em;
 }
 
+/* Обтекание текстом (`float`): `{align=left|right}` у картинок и `:align:` у figure. */
+.vl-float-left,
+.myst-figure.align-left {
+  float: left;
+  text-align: left;
+  margin: 0 1em 0.6em 0;
+}
+.vl-float-right,
+.myst-figure.align-right {
+  float: right;
+  text-align: right;
+  margin: 0 0 0.6em 1em;
+}
+.vl-figure.vl-float-left,
+.vl-figure.vl-float-right,
+.myst-figure.align-left,
+.myst-figure.align-right {
+  max-width: 50%;
+}
+
+/* Вынос на поля (`margin`): `:figclass: margin` у figure или директива `{margin}`. */
+.vl-margin,
+.myst-figure.margin {
+  float: right;
+  clear: right;
+  width: 30%;
+  max-width: 30%;
+  margin: 0 0 0.8em 1em;
+  padding-left: 0.6em;
+  border-left: 2px solid var(--background-modifier-border);
+  font-size: 0.9em;
+  color: var(--text-muted);
+  text-align: left;
+}
+
 /* Live preview: слабая разметка VL-синтаксиса вне курсора. */
 .vl-cm-attr,
 .vl-cm-fence {
@@ -239,8 +274,6 @@
   margin: 1em 0;
   text-align: center;
 }
-.myst-figure.align-left { text-align: left; }
-.myst-figure.align-right { text-align: right; }
 .myst-figure img { max-width: 100%; height: auto; }
 .myst-figure figcaption {
   font-style: italic;

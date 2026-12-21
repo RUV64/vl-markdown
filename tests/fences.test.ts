@@ -83,6 +83,13 @@ test("parseFenceBlocks: вложенный grid внутри fenced div", () => 
   assert.doesNotMatch(el.textContent ?? "", /:::/);
 });
 
+test("parseFenceBlocks: :::{margin} → вынос на поля (без бокса admonition)", () => {
+  const el = render([":::{margin}", "Сноска на поля.", ":::"].join("\n"));
+  assert.ok(el.classList.contains("vl-margin"));
+  assert.ok(!el.classList.contains("vl-fenced"));
+  assert.match(el.textContent ?? "", /Сноска на поля/);
+});
+
 test("applyFencesToSection: блок, разорванный между секциями", () => {
   // Секция 1: открытие + текст; секция 2: список + закрытие.
   const text = ["::: {.warning}", "**Важно.**", "", "- пункт", ":::"].join("\n");

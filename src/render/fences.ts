@@ -140,6 +140,8 @@ function mapClass(name: string): string {
       return "vl-grid-item";
     case "page-break":
       return "vl-pagebreak";
+    case "margin":
+      return "vl-margin";
     default:
       return name;
   }
@@ -169,7 +171,9 @@ const ADMONITIONS = new Set([
 /** Строит DOM-узлы для фенс-узла (содержимое — markdown через markdown-it). */
 export function renderFenceNode(doc: Document, node: FenceNode, md: MarkdownIt): Node[] {
   const classes = node.info.classes.map(mapClass);
-  const structural = classes.some((c) => c === "vl-grid" || c === "vl-grid-item" || c === "vl-pagebreak");
+  const structural = classes.some(
+    (c) => c === "vl-grid" || c === "vl-grid-item" || c === "vl-pagebreak" || c === "vl-margin"
+  );
   if (!structural && (classes.length === 0 || classes.some((c) => ADMONITIONS.has(c)))) {
     classes.push("vl-fenced");
   }
