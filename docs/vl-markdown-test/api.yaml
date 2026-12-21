@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info:
+  title: Тестовое API
+  version: "1.0.0"
+paths:
+  /notes:
+    get:
+      summary: Список заметок
+      responses:
+        "200":
+          description: Успех
+    post:
+      summary: Создать заметку
+      responses:
+        "201":
+          description: Создано
+  /notes/{id}:
+    delete:
+      summary: Удалить заметку
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Удалено
