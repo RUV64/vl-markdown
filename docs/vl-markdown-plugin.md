@@ -1,8 +1,8 @@
 # Плагин Obsidian `vl-markdown` — реализация VL Markdown Pure
 
 > Живые документы: база знаний `obsidian-plugins/obsidian-vl-markdown/KNOWLEDGE.md`,
-> план следующего этапа `docs/studies/vl-markdown-plugin-plan.md`,
-> обзор кода и история R0–R6 `docs/studies/vl-markdown-plugin-review.md`.
+> план следующего этапа `docs/vl-markdown-plugin-plan.md`,
+> обзор кода и история R0–R6 `docs/vl-markdown-plugin-review.md`.
 
 > Краткая база знаний (структура, команды, решения, TODO):
 > `obsidian-plugins/obsidian-vl-markdown/KNOWLEDGE.md`.
@@ -384,7 +384,7 @@ DEFAULTS = {
   div, списка определений и алиаса `{.page-break}`; маскирование блоков кода
   (`render/code-regions.ts`); `render/labels.ts` (подписи);
   `deflist.ts::parseDefListRanges`; `mmd-table.ts::tableCaption`; бандл —
-  `charset: utf8`. Проверочный vault — `docs/vl-markdown/test-vault/`.
+  `charset: utf8`. Проверочный vault — `docs/test-vault/`.
 
 Тесты (`pnpm test`, node:test + linkedom):
 `tests/{mmd-table,blocks,fences,deflist,refs,math,images,myst,subst,xref,roles,index-term,citations,chips,columns,labels,code-regions,pipeline}.test.ts`
@@ -404,5 +404,4 @@ DEFAULTS = {
 Плагин закрывает главный разрыв: **просмотр в Obsidian ≈ вывод VaultLine** для
 авторского синтаксиса. Ключевые решения — единый markdown-it-конвейер (паритет с
 движком), приоритет reading view, переключатели против конфликтов, офлайн и
-независимость от Python. См. `docs/vl-markdown-pure.md` (канон) и
-`docs/backlog.md` (BL-B15, B2, B1, G15 — что именно рендерим).
+независимость от Python. См. `docs/vl-markdown-pure.md` (канон).

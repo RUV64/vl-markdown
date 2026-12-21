@@ -1,11 +1,11 @@
 # VL Markdown (`vl-markdown`) — Obsidian plugin
 
 Плагин Obsidian, который отображает конструкции **VL Markdown Pure**
-(`docs/vl-markdown/vl-markdown-pure.md`), которых нет в штатном Obsidian, — чтобы
+(`docs/vl-markdown-pure.md`), которых нет в штатном Obsidian, — чтобы
 автор видел документ так же, как его собирает VaultLine. Только просмотр;
 сборка/печать — за VaultLine.
 
-Дизайн и объём: `docs/studies/vl-markdown-plugin.md`.
+Дизайн и объём: `docs/vl-markdown-plugin.md`.
 
 ## Что реализовано
 
@@ -72,16 +72,16 @@
 Конвейер markdown-it использует `markdown-it-myst-extras` (`(label)=`, `:::` фенсы,
 `%`-комментарии, `+++`).
 
-**Проверочный vault:** `docs/vl-markdown/test-vault/` — заметки по всем разделам
+**Проверочный vault:** `docs/test-vault/` — заметки по всем разделам
 диалекта с ожидаемым поведением в Preview и Live Edit (см. `README.md` там же).
 
 ## Документация для разработки
 
 - `KNOWLEDGE.md` — база знаний: архитектура, особенности DOM Obsidian,
   диагностика и журнал шагов, ограничения, история версий.
-- `docs/studies/vl-markdown-plugin-plan.md` — план следующего этапа (P1–P11).
-- `docs/studies/vl-markdown-plugin-review.md` — сверка со спекой и план R0–R6.
-- `docs/vl-markdown/test-vault/` — тестовый vault с чек-листом.
+- `docs/vl-markdown-plugin-plan.md` — план следующего этапа (P1–P11).
+- `docs/vl-markdown-plugin-review.md` — сверка со спекой и план R0–R6.
+- `docs/test-vault/` — тестовый vault с чек-листом.
 
 ## Установка (вручную)
 
@@ -109,7 +109,7 @@ pnpm run release:local  # bump + build + deploy — одна команда на
 ### Стенд и проверка vault
 
 - **`scripts/smoke-reading.mjs`** — прогоняет **собранный** `main.js` по тексту
-  заметок `docs/vl-markdown/test-vault` с заглушками Obsidian API
+  заметок `docs/test-vault` с заглушками Obsidian API
   (`scripts/stubs/`), linkedom и markdown-it, и проверяет по `EXPECT`, что
   конструкции действительно отрендерились (списки определений, подписи таблиц,
   картинки, data-URI, роли, директивы). Ловит то, что не покрывается

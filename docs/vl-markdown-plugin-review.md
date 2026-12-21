@@ -2,10 +2,10 @@
 
 Дата: 2026-12-20. Сверялись:
 
-- спека — `docs/vl-markdown/vl-markdown-pure.md` (VL Markdown Pure);
-- код — `obsidian-plugins/obsidian-vl-markdown/` (`src/reading.ts`,
+- спека — `docs/vl-markdown-pure.md` (VL Markdown Pure);
+- код — (`src/reading.ts`,
   `src/render/livepreview.ts`, `src/render/*`, `src/settings.ts`);
-- проверочный vault — `docs/vl-markdown/test-vault/` (создан в этом коммите).
+- проверочный vault — `docs/test-vault/` (создан в этом коммите).
 
 Общее правило отображения, которое принято эталоном:
 
@@ -172,7 +172,7 @@
 
 ### 2.4. Документация
 
-20. `docs/studies/vl-markdown-plugin.md` §8 перечисляет bundled-зависимости
+20. `docs/vl-markdown-plugin.md` §8 перечисляет bundled-зависимости
     `markdown-it-multimd-table` и `citeproc-js` — **в коде их нет**
     (`package.json` → dependencies: `{}`; `render/pipeline.ts` — обычный
     `markdown-it` + `markdown-it-myst-extras`; цитаты — собственный фолбэк).
@@ -271,14 +271,14 @@ grid-таблицы, колонки, ` ```math `, `///`, fenced div, списо�
   независимую проверку.
 - Декларативные настройки (`settings-tab/prefer-setting-definitions`) —
   последнее известное предупреждение официального линтера (см. `KNOWLEDGE.md`).
-- Синхронизировать `docs/studies/vl-markdown-plugin.md` с кодом.
+- Синхронизировать `docs/vl-markdown-plugin.md` с кодом.
 
 ---
 
 ## 4. План реализации
 
 > **Продолжение этого плана** (задачи P1–P11 на следующий этап) —
-> `docs/studies/vl-markdown-plugin-plan.md`. Здесь R0–R6 оставлены как история:
+> `docs/vl-markdown-plugin-plan.md`. Здесь R0–R6 оставлены как история:
 > что уже сделано и почему часть пунктов снята.
 
 > **Статус (0.2.14).** Закрыто: **R0, R1, R2, R3** (R3.5 снят — ограничение
@@ -385,10 +385,10 @@ grid-таблицы, колонки, ` ```math `, `///`, fenced div, списо�
 |---|---|---|
 | R6.1 | README: дописать списки определений, `{term}`/`{doc}`, алиас `page-break`, ссылку на `test-vault/` | `README.md` |
 | R6.2 | `KNOWLEDGE.md` §9: волна R0; §8: снять/уточнить TODO | `KNOWLEDGE.md` |
-| R6.3 | Синхронизировать `docs/studies/vl-markdown-plugin.md` §8 (зависимости) и §12 (статус) | `docs/studies/` |
+| R6.3 | Синхронизировать `docs/vl-markdown-plugin.md` §8 (зависимости) и §12 (статус) | `docs/` |
 | R6.4 | Версия плагина `0.1.0` → `0.2.0` (manifest/package/versions.json) | 3 файла |
 | R6.5 | ❌ CI плагина: сейчас job `build:plugins` делает только `pnpm install && pnpm run build` (без typecheck/тестов/линтера) | `.gitlab-ci.yml`, `scripts/build-obsidian-plugins.sh` |
-| R6.6 | Закоммитить `test-vault/` (локально; `vline` не пушим) | `docs/vl-markdown/test-vault/` |
+| R6.6 | Закоммитить `test-vault/` (локально; `vline` не пушим) | `docs/test-vault/` |
 
 **DoD:** версия поднята, документация совпадает с кодом, CI зелёный,
 тестовый vault в репозитории.
@@ -412,7 +412,7 @@ grid-таблицы, колонки, ` ```math `, `///`, fenced div, списо�
 
 ## 5. Тестовый vault и smoke-матрица
 
-`docs/vl-markdown/test-vault/` — 17 заметок + служебные файлы:
+`docs/test-vault/` — 17 заметок + служебные файлы:
 
 - `README.md` — инструкция, настройки плагина, чек-лист, список расхождений;
 - `00-КАРТА.md` — карта (MOC) со ссылками и деревом vault;

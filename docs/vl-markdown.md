@@ -8,7 +8,7 @@
 > Файл для ревизии: позже решим, что оставить, что убрать, что доделать.
 > Источники: `_core/markdown_pipeline.py`, `_core/myst/*`, `_core/crossref.py`,
 > `_core/_icons.py`, `_core/document_plan.py`, `src/data/defaults.toml`,
-> `plugins/_helpers_links.py`, `docs/user-guide/60.sintaksis/*`.
+> `plugins/_helpers_links.py`.
 
 Легенда: **[ядро]** — стабильный контракт; **[расширение]** — mdit-py-plugins;
 **[myst]** — директивы/роли MyST; **[obsidian]** — синтаксис Obsidian;

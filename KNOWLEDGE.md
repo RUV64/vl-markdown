@@ -2,10 +2,10 @@
 
 > Документ для преемственности между сессиями. Держать в актуальном состоянии при
 > изменениях плагина.
-> Дизайн-док: `docs/studies/vl-markdown-plugin.md`.
-> Обзор кода и план R0–R6: `docs/studies/vl-markdown-plugin-review.md`.
-> План следующего этапа: `docs/studies/vl-markdown-plugin-plan.md`.
-> Канон диалекта: `docs/vl-markdown/vl-markdown-pure.md`.
+> Дизайн-док: `docs/vl-markdown-plugin.md`.
+> Обзор кода и план R0–R6: `docs/vl-markdown-plugin-review.md`.
+> План следующего этапа: `docs/vl-markdown-plugin-plan.md`.
+> Канон диалекта: `docs/vl-markdown-pure.md`.
 
 ## 1. Что это
 
@@ -13,10 +13,10 @@
 конструкции **VL Markdown Pure** так же, как их собирает VaultLine. Только
 просмотр: сборка/печать — за VaultLine, Python не нужен.
 
-- **Каталог:** `obsidian-plugins/obsidian-vl-markdown/`
+- **Каталог:** `vlm/`
 - **id / имя:** `vl-markdown` / «VL Markdown» (переименован из `markdown-vl` /
   `obsidian-markdown-vl`)
-- **Установленная копия в vault:** `docs/.obsidian/plugins/vl-markdown/`
+- **Установленная копия в vault:** `~/Документы/vline/docs/.obsidian/plugins/vl-markdown/`
 - **Сборка:** `release/vl-markdown/` (gitignore: `release/`, `main.js`, `.tmp/`)
 - **Текущая версия:** смотрите `manifest.json` (на момент письма — 0.2.14; каждая
   сборка получает свою версию, см. §2).
@@ -49,7 +49,7 @@ Obsidian API заменён заглушками (`scripts/stubs/`), DOM соб�
 markdown — markdown-it; плагин берётся **собранный**
 (`release/vl-markdown/main.js`), поэтому сначала `pnpm run build` (или
 `release:local`). Стенд прогоняет пост-процессор по всем заметкам
-`docs/vl-markdown/test-vault`, считает разметку в результате и сверяет с
+`docs/test-vault`, считает разметку в результате и сверяет с
 ожиданиями `EXPECT` (минимумы на заметку).
 
 Режимы (важно: Obsidian отдаёт секции по-разному, проверяем оба):
@@ -329,7 +329,7 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 
 ## 8. Что осталось (подробности — в плане)
 
-Кратко, с ссылкой на `docs/studies/vl-markdown-plugin-plan.md`:
+Кратко, с ссылкой на `docs/vl-markdown-plugin-plan.md`:
 
 - `P1` — R4.3: кэш `collectLabels`/`collectCitedKeys` по `sourcePath` (сейчас на
   каждую секцию).

@@ -1,10 +1,10 @@
 # План работ: плагин Obsidian `vl-markdown` (следующий этап)
 
-> Продолжение плана R0–R6 из `docs/studies/vl-markdown-plugin-review.md`
+> Продолжение плана R0–R6 из `docs/vl-markdown-plugin-review.md`
 > (R0–R3 и большая часть R6 закрыты). База знаний по плагину —
 > `obsidian-plugins/obsidian-vl-markdown/KNOWLEDGE.md`.
-> Канон диалекта — `docs/vl-markdown/vl-markdown-pure.md`.
-> Тестовый vault — `docs/vl-markdown/test-vault/` (чек-лист в его `README.md`).
+> Канон диалекта — `docs/vl-markdown-pure.md`.
+> Тестовый vault — `docs/test-vault/` (чек-лист в его `README.md`).
 
 ## 0. Как продолжить работу (короткий разгон)
 
