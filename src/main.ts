@@ -1,0 +1,74 @@
+import { Notice, Plugin, TFile } from "obsidian";
+
+import { buildDiagnosticsReport } from "./diagnostics";
+import { livePreviewExtension } from "./render/livepreview";
+import { readingProcessor } from "./reading";
+import { DEFAULT_SETTINGS, MarkdownVLSettings, MarkdownVLSettingTab } from "./settings";
+import { invalidateCaches } from "./vault";
+
+export default class MarkdownVL extends Plugin {
+  settings!: MarkdownVLSettings;
+
+  async onload(): Promise<void> {
+    await this.loadSettings();
+    this.addSettingTab(new MarkdownVLSettingTab(this.app, this));
+    // Быстрая проверка, что Obsidian загрузил именно эту версию плагина.
+    this.addCommand({
+      id: "diagnostics",
+      name: "Диагностика: версия и включённые шаги",
+      callback: () => {
+        const on = (v: boolean) => (v ? "вкл" : "выкл");
+        const s = this.settings;
+        new Notice(
+          [
+            `vl-markdown ${this.manifest.version}`,
+            `live preview: ${on(s.enableLivePreview)}`,
+            `таблицы: ${on(s.enableTables)} · колонки: ${on(s.enableColumns)} · ` +
+              `fenced div: ${on(s.enableFencedDivs)} · списки определений: ${on(s.enableDefLists)}`,
+            `директивы: ${on(s.enableDirectives)} · формулы: ${on(s.enableMath)} · ` +
+              `кросс-ссылки: ${on(s.enableXrefs)} · чипы: ${on(s.enableChips)}`,
+            `defines: ${s.defines ? s.defines.replace(/\n+/g, " · ") : "(пусто)"}`,
+          ].join("\n"),
+          15000
+        );
+      },
+    });
+
+    // Диагностика документа: что плагин видит в отрендеренной заметке.
+    this.addCommand({
+      id: "diagnostics-document",
+      name: "Диагностика документа (отчёт в буфер обмена)",
+      callback: () => {
+        const report = buildDiagnosticsReport(this.app, this);
+        void navigator.clipboard?.writeText(report).catch(() => {});
+        new Notice(`VL: отчёт скопирован в буфер обмена\n${report.slice(0, 900)}`, 20000);
+      },
+    });
+
+    this.registerMarkdownPostProcessor(readingProcessor(this));
+    if (this.settings.enableLivePreview) {
+      this.registerEditorExtension(livePreviewExtension(this));
+    }
+    // Сброс кэша исходников/библиографии при изменении файлов.
+    this.registerEvent(
+      this.app.vault.on("modify", (file) => {
+        if (file instanceof TFile) invalidateCaches(file.path);
+      })
+    );
+    this.registerEvent(
+      this.app.vault.on("delete", (file) => {
+        if (file instanceof TFile) invalidateCaches(file.path);
+      })
+    );
+  }
+
+  async loadSettings(): Promise<void> {
+    const data = (await this.loadData()) as Partial<MarkdownVLSettings> | null;
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+  }
+
+  async saveSettings(): Promise<void> {
+    await this.saveData(this.settings);
+    invalidateCaches();
+  }
+}

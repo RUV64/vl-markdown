@@ -1,0 +1,375 @@
+# База знаний: плагин Obsidian «VL Markdown» (`vl-markdown`)
+
+> Документ для преемственности между сессиями. Держать в актуальном состоянии при
+> изменениях плагина.
+> Дизайн-док: `docs/studies/vl-markdown-plugin.md`.
+> Обзор кода и план R0–R6: `docs/studies/vl-markdown-plugin-review.md`.
+> План следующего этапа: `docs/studies/vl-markdown-plugin-plan.md`.
+> Канон диалекта: `docs/vl-markdown/vl-markdown-pure.md`.
+
+## 1. Что это
+
+Плагин Obsidian, который **в режиме просмотра (preview) и live edit** отображает
+конструкции **VL Markdown Pure** так же, как их собирает VaultLine. Только
+просмотр: сборка/печать — за VaultLine, Python не нужен.
+
+- **Каталог:** `obsidian-plugins/obsidian-vl-markdown/`
+- **id / имя:** `vl-markdown` / «VL Markdown» (переименован из `markdown-vl` /
+  `obsidian-markdown-vl`)
+- **Установленная копия в vault:** `docs/.obsidian/plugins/vl-markdown/`
+- **Сборка:** `release/vl-markdown/` (gitignore: `release/`, `main.js`, `.tmp/`)
+- **Текущая версия:** смотрите `manifest.json` (на момент письма — 0.2.14; каждая
+  сборка получает свою версию, см. §2).
+
+## 2. Команды
+
+```bash
+cd obsidian-plugins/obsidian-vl-markdown
+pnpm install
+pnpm run typecheck   # tsc --noEmit
+pnpm run lint        # официальный линтер Obsidian (eslint-plugin-obsidianmd)
+pnpm test            # node --test (linkedom) — сейчас 166 passed
+pnpm run build       # esbuild production → main.js → release/vl-markdown/
+pnpm run dev         # esbuild watch
+
+pnpm run check          # ГЛАВНАЯ проверка: typecheck + тесты + линтер + 4 стенда + ссылки
+pnpm run smoke:reading  # стенд: секция = обёртка <div>
+pnpm run smoke:reading:element  # стенд: секция = сам блок (Obsidian отдаёт и так)
+pnpm run smoke:reading:broken   # стенды с «поломками» (deflists, code)
+pnpm run check:vault    # ссылки/якоря/вложения тестового vault
+
+pnpm run version:bump   # поднять патч-версию (manifest/package/versions)
+pnpm run deploy:vault   # разложить release/vl-markdown в vault
+pnpm run release:local  # bump + build + deploy — одна команда на итерацию
+```
+
+### Стенд чтения (`scripts/smoke-reading.mjs`)
+
+Obsidian API заменён заглушками (`scripts/stubs/`), DOM собирает linkedom,
+markdown — markdown-it; плагин берётся **собранный**
+(`release/vl-markdown/main.js`), поэтому сначала `pnpm run build` (или
+`release:local`). Стенд прогоняет пост-процессор по всем заметкам
+`docs/vl-markdown/test-vault`, считает разметку в результате и сверяет с
+ожиданиями `EXPECT` (минимумы на заметку).
+
+Режимы (важно: Obsidian отдаёт секции по-разному, проверяем оба):
+
+| Ключ | Что эмулирует |
+|---|---|
+| `--section-root=wrapper` | секция — обёртка `<div>`, внутри абзацы/таблицы |
+| `--section-root=element` | секция — сам блок (абзац, таблица, `pre`) |
+| `--break=deflists` | в абзаце определения остаётся только строка термина |
+| `--break=code` | из блоков кода вырезаны строки с `%%` |
+
+Ещё ключи: `--show=<regex>` (печатать HTML подходящих секций), `--vault=`,
+`--notes=`, `--bundle=`. Код возврата 1 — упал шаг или не выполнено ожидание;
+если каталога заметок нет (например, в CI) — печатает «пропуск» и выходит с 0.
+
+**Как добавить новый режим поломки:** в `scripts/smoke-reading.mjs` есть
+`breakMode` — там же правится DOM до прогона (см. примеры `deflists`/`code`), и
+при необходимости добавляется проверка в конце файла.
+
+### Диагностика в самом Obsidian
+
+- **«VL: Диагностика»** — версия плагина и включённые шаги (проверка, что
+  загружена именно эта сборка).
+- **«VL: Диагностика документа»** (`src/diagnostics.ts`) — отчёт по активной
+  заметке в буфер обмена: режим окна, счётчики нашей разметки, фрагменты DOM
+  «похоже на необработанное» (с цепочкой предков) и **журнал шагов**.
+
+**Журнал шагов** (`src/debug.ts`) — главный инструмент отладки «не рендерится»:
+каждая секция пишет, каким корнем пришла и что нашли шаги. Примеры строк:
+
+```
+секция: div.el-p 12-13: Термин : Определение термина.
+def-lists: корень DIV, кандидатов 1, <dl> 0; не распознан: «Термин ⏎ »
+def-lists: по исходнику: «Термин» → <dl> (1 опр.)
+def-lists: ! результат перезаписан: было 1, осталось 0, текст: …
+repass: секция 37-39: по исходнику разметка есть, в DOM нет — повтор через кадр
+restore-code: восстановлено блоков кода: 1
+xrefs: склеено тегов 1, ссылок 0 → 1
+math-labels: перерисовка секции …      (шага больше нет, оставлено для истории)
+```
+
+Порядок отладки: перезапустить Obsidian (или перевключить плагин) → открыть
+заметку в **Reading** → «VL: Диагностика документа» → смотреть журнал и цепочки
+предков. Это уже дважды экономило раунд догадок.
+
+### Проверка vault
+
+- `scripts/check-vault-links.mjs` — `[[Заметка#Заголовок]]`, `[[#^блок]]`,
+  `[[Заметка#^блок]]`, пути картинок: цель должна существовать.
+
+### Линтер
+
+Официальный — `eslint-plugin-obsidianmd` 0.6.0 (`~/Документы/github/eslint-plugin`),
+конфиг `eslint.config.mjs` (`obsidianmd.configs.recommended`); `scripts/` в
+`globalIgnores` (Node-инструменты). Осталось 1 предупреждение
+`settings-tab/prefer-setting-definitions` (декларативные настройки требуют
+Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пункт P7).
+
+## 3. Архитектура
+
+Точки интеграции (`src/main.ts`):
+- `registerMarkdownPostProcessor(readingProcessor(plugin))` — reading view;
+- `registerEditorExtension(livePreviewExtension(plugin))` — live preview (CM6);
+- команды «VL: Диагностика» / «VL: Диагностика документа»;
+- сброс кэшей по `vault.on("modify"|"delete")`.
+
+### 3.1. Модули
+
+Чистые (тестируются без Obsidian, `tests/*.test.ts`):
+
+| Модуль | Что |
+|---|---|
+| `render/pipeline.ts` | единый markdown-it (`markdown-it-myst-extras`) |
+| `render/mmd-table.ts` | MMD-таблицы: caption (в т.ч. алиасы `Table:`/`:` + метка), colspan, rowspan, multibody, `+` в разделителе; `tableCaption`, `parseTableCaption` |
+| `render/grid-table.ts` | grid-таблицы Pandoc `+---+` |
+| `render/fences.ts` | разбор `:::` и сеток **из исходника**, `renderFenceNode`, `applyFencesToSection` |
+| `render/blocks.ts` | `///`, fenced div, `> [!multi-column]`, `queryAll` (выборка с корнем), `restoreCodeBlocks` |
+| `render/code-regions.ts` | `codeLineMask`, `parseCodeFences`, `inlineCodeRanges` |
+| `render/deflist.ts` | `<dl>`: DOM-путь (`splitIntoLines`/`isDefinitionList`/`buildDl`/`applyDefinitionLists`), исходник (`parseDefListRanges`, `buildDefListFromSource`, `plainInline`) |
+| `render/labels.ts` | `constructLabel` — подписи конструкций для Live Edit |
+| `render/liveplan.ts` | `planLiveBlocks` — **план блоков** Live Edit (что, где, какая подпись), `tableHasVlMarkup` |
+| `render/myst.ts` | MyST: разбор опций/тела, `parseDirectiveFences`, `listTableToMarkdown`, `glossaryEntries`, `ADMONITIONS`, `evalCondition`, `resolveConditional`, `collectIndexTerms`, `parseSnippets`, `directiveConstruct` |
+| `render/subst.ts` | подстановки `{{ … }}` (фильтры, сниппеты, `parseDefines`) |
+| `render/math.ts` | `parseMathFences` (```` ```math ````) |
+| `render/images.ts` | alt-подписи, `resolveDataUriInline` (`data:image/…![[file]]…`) |
+| `render/attributes.ts` | `{#id}`/`{.class}`/`{-}`/`^ref` (юникод-идентификаторы, `\p{L}`) |
+| `render/xref.ts` | метки `{#kind:label}`/`(label)=`/`:name:`, ссылки `[#…]` (терпимы пробелы), `unwrapBracketTags`, `resolveLabel` |
+| `render/roles.ts`, `refs.ts`, `index-term.ts`, `citations.ts`, `chips.ts`, `columns.ts`, `embeds.ts` | роли, указатель, цитаты, чипы, колонки, трансклюзия блоков с не-ASCII id |
+
+С Obsidian API: `render/directives.ts` (рендер директив через `MarkdownRenderer`),
+`render/livepreview.ts` (виджеты и слабая разметка), `reading.ts` (конвейер
+чтения), `vault.ts` (заметки/`.bib`/вложения), `diagnostics.ts`, `debug.ts`,
+`settings.ts`, `util.ts`.
+
+### 3.2. Порядок шагов reading view (`reading.ts`)
+
+1. `info` = `ctx.getSectionInfo(el)` (нужен почти всем шагам).
+2. `restore-code` — возврат текста блоков кода, из которых Obsidian вырезал `%%`.
+3. `page-break` (`///`)
+4. `fenced-divs` — `applyFencesToSection` (сетки/`:::` из исходника целиком)
+5. `columns` (`> [!multi-column]`)
+6. `def-lists` — `applyDefinitionLists`, при неудаче — по исходнику секции
+7. `data-uri-images`, `image-captions`
+8. `math-fences` (```` ```math ````)
+9. `block-embeds` — `![[Заметка#^id]]`, который Obsidian не разрешил (не-ASCII id)
+10. `attributes`, `roles`, `directives` (`{index}`/`{bibliography}` тоже внутри)
+11. `xrefs` (`unwrapBracketTags` → `applyXrefs`), `anchors` (`fixInternalAnchors`)
+12. `substitutions`, `chips`
+13. `mmd-tables`, `grid-tables`, затем `table-inline` — повторный прогон
+    ролей/ссылок/подстановок/чипов по **собранным таблицам** (иначе VL-разметка
+    в ячейках не обрабатывается, ведь таблицы собираются последними)
+14. `repass` — если по исходнику разметка есть, а в DOM наших элементов нет,
+    проход повторяется один раз через кадр (шаги идемпотентны; ограничение —
+    `el.dataset.vlRepass`). Закрывает класс «Obsidian отдал секцию до того, как
+    дозаполнил DOM».
+
+Каждый шаг изолирован: `step()` ловит исключение и пишет в журнал, остальные шаги
+продолжают работу.
+
+### 3.3. Live preview (`livepreview.ts`)
+
+`StateField<DecorationSet>` + `Prec.highest`.
+
+- **План блоков** — `planLiveBlocks` (`render/liveplan.ts`, чистая функция,
+  покрыта `tests/liveplan.test.ts`); `build()` только превращает план в
+  декорации и смотрит на курсор (`isEditing`).
+- **Кэш разбора** — `parseNote`: окружение, метки (с номерами строк) и план
+  зависят только от текста/настроек/файла, при движении курсора берутся готовыми.
+- **Единый блочный виджет** `BlockWidget` → `.vl-block`: рамка по наведению и
+  подпись конструкции в правом верхнем углу (`.vl-block-edit`); клик по подписи —
+  курсор в исходник. Виджеты: MMD- и grid-таблицы, таблицы с VL-разметкой,
+  колонки, ```` ```math ````, `///`, fenced div (в т.ч. алиас `{.page-break}`),
+  списки определений, MyST-директивы.
+- **Интерактивные блоки** (`interactive: true` — директивы, таблицы и колонки с
+  VL-разметкой): клик по ссылке внутри ведёт к объявлению метки
+  (`BlockOptions.resolveLabelLine`), клик мимо ссылок — в исходник блока,
+  выделение текста не мешается.
+- **Ячейки таблиц и колонок** рендерит `MarkdownRenderer` Obsidian (поэтому
+  внутри ячеек живы wikilinks, `==`, `#теги`) + VL-шаги по DOM
+  (`fillCells`: `unwrapBracketTags` → `applyXrefs` → `applyRoles` → `applyChips`).
+  Причина: Obsidian рисует таблицу своим виджетом и наши инлайн-декорации внутри
+  перекрытого диапазона не видны.
+- **Картинка `data:image/…![[file]]…`** — `DataUriImageWidget` (иначе Obsidian
+  показывает «битую»).
+- Вне курсора VL-синтаксис — слабая разметка: `.vl-cm-attr`
+  (`{#id}`/`{.class}`/`{-}`/`^ref`), `.vl-cm-fence` (`:::`), `.vl-cm-chip`
+  (`{{ … }}` и алиасы `{page}`…); внутри инлайн-кода (`inlineCodeRanges`) ничего
+  не подсвечивается. Инлайн-роли `{ref}`…`` и ссылки `[#kind:label]` рендерятся
+  (`InlineWidget`), клик — переход к объявлению метки.
+- `scrollPreserveExtension` (на `EditorView.scrollSnapshot`) сохраняет прокрутку
+  при переключении Live Preview ↔ Source.
+
+## 4. Что реализовано
+
+| Конструкция | Reading | Live | Модуль |
+|---|---|---|---|
+| MMD-таблицы (caption/`\|\|`/`^^`/multibody/`+`), подпись **под** таблицей | ✅ | ✅ (виджет) | `mmd-table` |
+| Подписи-алиасы `Table: …` / `: …`, метка в строке подписи | ✅ | ✅ | `mmd-table` |
+| Grid-таблицы Pandoc | ✅ | ✅ (виджет) | `grid-table` |
+| `///` и алиас `::: {.page-break}` | ✅ | ✅ (виджет) | `blocks`, `fences` |
+| Fenced divs `::: {.class}`, сетка `::::{grid} N` + `:::{grid-item}` | ✅ | ✅ (виджет) | `fences` |
+| Список определений `Термин` + `: Определение` | ✅ `<dl>` | ✅ (виджет) | `deflist` |
+| `:::{div} text-center\|text-end\|text-justify` | ✅ | ✅ | `blocks`/`fences` |
+| Атрибуты `{#id}`/`{.class}`/`{-}`/`^ref` (кириллица тоже) | ✅ (скрыты) | слабая разметка | `attributes` |
+| Картинки: alt-подпись под картинкой | ✅ | — | `images` + CSS `.vl-figure` |
+| `data:image/…![[file]]` | ✅ | ✅ (виджет) | `images`, `livepreview` |
+| Формулы: `$…$`, `$$…$$`, `$$…$$` + `{#eq:}` отдельной строкой, ```` ```math ```` | ✅ | ✅ (виджет для `MathFence`) | `math`, CSS |
+| Кросс-ссылки `{#kind:label}`/`(label)=`/`[#…]`/`{ref}`/`{numref}` | ✅ | ✅ (инлайн, клик → объявление) | `xref`, `roles` |
+| Роли `{term}` / `{doc}` | ✅ | ✅ | `refs` |
+| Ссылки `[[#якорь]]`, `[[#^блок]]` (клик) | ✅ | — | `fixInternalAnchors` |
+| Трансклюзия блока `![[Заметка#^id]]`, в т.ч. не-ASCII id | ✅ (плагин, если Obsidian не смог) | Obsidian | `embeds` |
+| Указатель `{index}` (роль + директива) | ✅ | ✅ | `index-term` |
+| Цитаты `{cite}`/`{bibliography}` (фолбэк) | ✅ | — | `citations` |
+| MyST-директивы (см. §5) | ✅ | ✅ (правка по клику) | `myst`, `directives` |
+| Подстановки `{{ … }}` (frontmatter + defines + сниппеты) | ✅ | чипы | `subst` |
+| Build-time чипы, алиасы `{page}`…`{name}` | ✅ | чипы | `chips` |
+| VL-разметка внутри ячеек **таблиц** | ✅ (`table-inline`) | ✅ (0.2.13) | `reading`, `livepreview` |
+| VL-разметка внутри ячеек **колонок** | ✅ | ✅ (0.2.14) | `reading`, `livepreview` |
+| Диагностика: версия/шаги, отчёт по документу, журнал | ✅ | ✅ | `diagnostics`, `debug` |
+
+## 5. MyST-директивы (`directives.ts`)
+
+- **Выноски** → callout `> [!type]`: `note`, `tip`/`hint`, `important`,
+  `warning`/`caution`/`attention`, `danger`/`error`, `seealso`/`info`, `todo`,
+  `abstract`/`summary`/`tldr`, `example`, `quote`/`cite`, `success`/`check`/`done`,
+  `question`/`help`/`faq`, `failure`/`fail`/`missing`/`bug`, `dropdown`,
+  `admonition` (`:class:`), `versionadded`, `versionchanged`.
+- **`{only}`/`{if}`** — условие вычисляется (`evalCondition`): `==`/`!=`/`<`/`>`,
+  `and`/`or`/`not`, имена из frontmatter + `defines` (настройка). В **reading**
+  при ложном условии блок **скрывается** (как VaultLine); в **live** тело
+  показывается (чтобы можно было править).
+- **`{figure}`/`{image}`** → `<figure class="myst-figure">` (`:alt:`, `:name:` → id,
+  `:align:`, `:width:`).
+- **`{table}`** → подпись + таблица; **`{list-table}`** → GFM-таблица из списка.
+- **`{code-block}`/`{code}`/`{code-cell}`** → код с подписью.
+- **`{appendix}`** → `<section class="myst-appendix">`; **`{glossary}`** → `<dl>`.
+- **`{bibliography}`** — список литературы (путь из arg/`:path:`/`:file:`/настройки).
+- **`{review-comment}`** — в reading скрыт, в live — врезка.
+- **`{include}`/`{literalinclude}`** — читают файл из vault; если файла нет — чип.
+- **`{openapi}`/`{jsonschema}`/`{docstring}`/`{command-output}`/`{cli-help}`** —
+  плейсхолдер `.vl-source-directive`.
+- **`{index}`** — список терминов по **всей заметке**; **`{math}`** — `$$ … $$`.
+
+Аргумент директивы (`{figure} assets/x.png`) берётся из исходника секции
+(`ctx.getSectionInfo`), т.к. в DOM у code-блока только `language-{name}`.
+
+## 6. Сборка / публикация
+
+- `.gitlab-ci.yml` job `build:plugins` собирает плагины
+  (`scripts/build-obsidian-plugins.sh`) и кладёт `dist/plugins/vl-markdown.zip`.
+  **Он не гоняет typecheck/тесты/линтер** — это пункт P7 плана.
+- `build.js` копирует `manifest.json`/`styles.css`/`versions.json`/`main.js`
+  в `release/vl-markdown/`; `deploy:vault` — дальше в vault.
+- Версия: `manifest.json` + `package.json` + `versions.json` (правит `version:bump`).
+- **Правило сессии:** каждая сборка, которую отдаём на проверку, имеет свою
+  версию (`release:local`), а в тексте отчёта указывается строка из
+  «VL: Диагностика» — иначе невозможно понять, какая сборка загружена.
+
+## 7. Решения и ограничения (в т.ч. особенности Obsidian)
+
+### Особенности DOM Obsidian (проверено диагностикой, не догадки)
+
+- **Мягкий перенос** в абзаце — это `<br>` **плюс текст с ведущим `\n`**:
+  `<p dir="auto">Термин<br>\n: Определение термина.</p>`. Из-за `\n` в разборе
+  появляется лишняя пустая строка → проверки обязаны игнорировать пустые строки
+  (`meaningfulLines` в `deflist.ts`).
+- **Секция — это либо обёртка, либо сам блок.** Obsidian вызывает пост-процессор
+  и с `el` = `<div class="el-p">`/`el-div`/`el-table`/`el-pre`/`el-blockquote`, и
+  с `el` = сам абзац/таблица/`pre`. Поэтому все выборки идут через
+  `util.queryAll(root, sel)` — с включением корня.
+- **DOM может быть не готов** в момент вызова пост-процессора (абзац есть, строк
+  определения в нём ещё нет). Отсюда шаг `repass` (см. §3.2) и фолбэки по
+  исходнику секции (`def-lists`, `restore-code`).
+- **Теги.** Obsidian видит в `[#fig:logo]` тег и рвёт текст узлами. Формы две:
+  тег `#fig` + текст `:logo]` **или** тег `#fig:logo` + `]` — `unwrapBracketTags`
+  поддерживает обе.
+- **`%%` вырезается и внутри блоков кода** (комментарии обрабатываются раньше
+  фенсов) — текст восстанавливается из исходника (`restore-code`).
+- **data-URI процентно кодируется** — перед разбором `![[file]]` идёт
+  `decodeURIComponent`.
+- **Идентификаторы блоков у Obsidian ASCII-only**: `^блок-вложения` он не находит
+  (`![[Заметка#^блок-вложения]]` → «Не удалось найти»), поэтому такие вложения
+  раскрывает сам плагин (`block-embeds`). Для `[[#^блок-id]]` внутри заметки
+  якорь ставит `attributes`/`fixInternalAnchors`.
+- **Пути картинок в markdown-ссылках** Obsidian разрешает от корня vault, а не от
+  заметки — в тестовом vault пути поэтому полные
+  (`vl-markdown/test-vault/assets/pixel.svg`); у `![[…]]` и в директивах
+  достаточно имени файла.
+- **`-`-строки таблиц** Obsidian рисует своим виджетом: любые наши инлайн-штрихи
+  внутри перекрытого диапазона не видны → таблицы с VL-разметкой рисуем сами
+  (§3.3).
+
+### Ограничения, принятые сознательно
+
+- **Формула с меткой в строке закрывающего `$$`** (`$$ … $$ {#eq:label}`) —
+  Obsidian закрывающий `$$` не признаёт и «съедает» текст до следующей формулы.
+  Перерисовка секции это лечила, но ломала вёрстку страницы → **убрана**.
+  Канон в заметках: метка **отдельной строкой**. Плагин её видит, нумерует и
+  ставит якорь.
+- **`%%` внутри формулы** восстановить нельзя (текст вырезан до рендера) — в
+  блоках кода восстанавливается, в формулах нет.
+- **Списки определений в Live Edit не сливаются**: блоки исходника разделены
+  пустой строкой, это разные виджеты. В Preview сливаются.
+- **`{only}`/`{if}`**: без `defines` условия ложны (как в VaultLine). В Live Edit
+  блок показывается всегда (чтобы править), индикатора ложности пока нет (P4).
+- **`{index}`** собирает термины по всей заметке, якорь `#vlidx-<слаг>`.
+- **`{table}`/`{list-table}`**: сквозной автонумерации нет — только подпись.
+- **`{include}`** нормализует содержимое (CRLF→LF, срез краевых пустых строк).
+- **Нумерация кросс-ссылок** — локальная по заметке (порядок объявлений), не как
+  автонумерация VaultLine.
+- **Рендер тел fenced-div** идёт нашим markdown-it (не `MarkdownRenderer`),
+  поэтому Obsidian-специфика внутри таких тел может не отрисоваться; в ячейках
+  таблиц и колонок (в Live) используется `MarkdownRenderer` — там она работает.
+- **П.11**: `==…==`, `#тег`, `^blockref` в **Source mode** подсвечивает сам
+  Obsidian; плагин в source-режиме ничего не делает.
+- **Публикация в community plugins** — не делаем.
+
+## 8. Что осталось (подробности — в плане)
+
+Кратко, с ссылкой на `docs/studies/vl-markdown-plugin-plan.md`:
+
+- `P1` — R4.3: кэш `collectLabels`/`collectCitedKeys` по `sourcePath` (сейчас на
+  каждую секцию).
+- `P2` — R4.4: `> [!multi-column]` — не забирать вложенные выноски глубже 1 уровня.
+- `P3` — R4.6: тесты идемпотентности секции и повторного прохода.
+- `P4` — R5.1: бейдж «условие ложно → в Preview скрыто» у `{if}`/`{only}`.
+- `P5` — R5.2: `title` = исходник у инлайн-виджетов.
+- `P6` — R5.4: отладочный режим (рамки у всех VL-узлов).
+- `P7` — R6.5: CI плагина (typecheck + тесты + линтер в `build:plugins`).
+- Прочее: слияние списков определений в Live; декларативные настройки
+  (Obsidian 1.13+ vs `minAppVersion` 1.4); CM-стенд для Live-виджетов;
+  автонумерация `Table N.`; публикация в каталог.
+
+## 9. История
+
+- Переименование `obsidian-markdown-vl` → `obsidian-vl-markdown`, id
+  `markdown-vl` → `vl-markdown` (`74f98cb`).
+- **Волна 1:** div-выравнивание, fences из исходника, caption под таблицей,
+  alt-подписи, data-URI, math, якоря, live-разметка и прокрутка (`74f98cb`,
+  `844ef67`).
+- **Волна 2:** MyST-директивы, подстановки, фикс якоря, метки `:name:` (`173ed08`).
+- **Волна 3:** вычисление `{only}`/`{if}`; блок `.vl-block` с кнопкой-конструкцией;
+  инлайн-роли и `[#kind:label]` в live; плейсхолдеры директив-источников;
+  `{index}` по заметке; `{bibliography}` из файла; `{review-comment}` в live;
+  defines + сниппеты + фильтры `text`/`escape`; фикс `{#kind:label}`.
+- **Волна 0** (`bd3e304`, закрытие пробелов Pure): `<dl>` для определений,
+  роли `{term}`/`{doc}`, алиасы `{page}`…, алиас `::: {.page-break}`.
+- **Волна 4** (`2399268`, версия **0.2.0**): единая модель блочного виджета
+  (`BlockWidget` + `render/labels.ts`), виджеты fenced div / списка определений /
+  алиаса разрыва, `render/code-regions.ts`, `deflist.ts::parseDefListRanges`,
+  `mmd-table.ts::tableCaption`, `charset: utf8`.
+- **Волна 5 (0.2.1 … 0.2.14):** подписи-алиасы таблиц и метка в подписи, `+` в
+  разделителе, VL-разметка в ячейках таблиц (сначала Preview, в 0.2.13 — Live),
+  в ячейках колонок (0.2.14), алиасы `{page}` в Live, кириллица в
+  `^id`/`{#id}`/`(метка)=`, трансклюзия блоков с не-ASCII id (`embeds.ts`),
+  команды диагностики + журнал шагов (`diagnostics.ts`, `debug.ts`),
+  восстановление `%%` в блоках кода, склейка Obsidian-тега в двух формах,
+  терпимость к пробелу в `[#fig: label]`, процентное кодирование data-URI,
+  картинка data-URI в Live, кэш разбора (`parseNote`), шаг `repass`,
+  `queryAll` (секция может быть самим блоком), фолбэк определений по исходнику,
+  стенд в четырёх режимах + проверка ссылок vault, команды `version:bump` /
+  `deploy:vault` / `release:local`. **Убрана** перерисовка секции из-за формулы с
+  меткой. Тесты: 110 → 166.

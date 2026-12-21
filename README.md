@@ -1,93 +1,130 @@
-# vlm
+# VL Markdown (`vl-markdown`) — Obsidian plugin
 
+Плагин Obsidian, который отображает конструкции **VL Markdown Pure**
+(`docs/vl-markdown/vl-markdown-pure.md`), которых нет в штатном Obsidian, — чтобы
+автор видел документ так же, как его собирает VaultLine. Только просмотр;
+сборка/печать — за VaultLine.
 
+Дизайн и объём: `docs/studies/vl-markdown-plugin.md`.
 
-## Getting started
+## Что реализовано
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- **MultiMarkdown-таблицы** (`caption [ … ]`, `colspan ||`, `rowspan ^^`,
+  multibody, выравнивание) — подмена GFM-рендера Obsidian на корректный
+  (сопоставление таблиц DOM↔источник по шапке); подпись `[ … ]` — **под**
+  таблицей; **grid-таблицы Pandoc** `+---+`.
+- **Fenced divs** `::: {.class}` и **колонки** `::::{grid} N` + `:::{grid-item}`,
+  а также `> [!multi-column]` → CSS-сетка; выравнивание `:::{div} text-center`
+  / `text-end` / `text-justify`. Блоки собираются из исходника целиком, поэтому
+  работают даже когда Obsidian разбивает их на несколько секций. Алиас
+  `::: {.page-break}` — тот же разделитель, что `///`.
+- **Списки определений** `Термин` + `: Определение` → `<dl class="vl-deflist">`
+  (соседние списки сливаются, inline-разметка сохраняется).
+- **Разрыв страницы `///`** — визуальный разделитель.
+- **Атрибуты/якоря**: `{#id}`/`{#id .class}`/`{.class}`/`{-}` → скрытые якоря,
+  `^blockref` → id блока (заголовки получают id — работают `[[#якорь]]`).
+- **Изображения**: alt-текст `![Градиент](…)` — подписью под картинкой;
+  `data:image/…` с вложением `![[file.svg]]` раскрывается как в VaultLine.
+- **Формулы**: fenced math ```` ```math ```` и блочные `$$ … $$ {#eq:label}`
+  (метка переносится из строки `$$` — иначе Obsidian ломает разбор).
+- **Кросс-ссылки** `{#fig:label}` / `(label)=` / `[#fig:label]` / `{ref}` / `{numref}`
+  (нумерация локальная по заметке); ссылки `[[#якорь]]` на текущую заметку.
+  Роли **`{term}`** (термин глоссария) и **`{doc}`** (документ) — нейтральный
+  маркер с целью в `data-term`/`data-doc` (в Obsidian глоссария/реестра нет).
+- **Указатель** `{index}` (роль + директива).
+- **Цитаты** `{cite}` / `{bibliography}` (встроенный фолбэк: numeric/author-date,
+  `.bib` из vault).
+- **MyST-директивы** ```` ```{…} ```` — выноски (`{note}`, `{tip}`, `{warning}`, …,
+  `{admonition}`, `{versionadded}`) → callout; `{figure}` → `<figure>`,
+  `{table}`/`{list-table}` → таблица с подписью, `{code-block}` → листинг,
+  `{glossary}` → `<dl>`, `{appendix}`; `{only}`/`{if}` — условие вычисляется
+  (в preview при ложном условии блок скрыт); `{include}`/`{literalinclude}` читают
+  файл из vault; `{review-comment}` — врезка в live edit; `{index}` — список
+  терминов; `{bibliography}` — список литературы; `{openapi}`/`{jsonschema}`/… →
+  плейсхолдер «раскрывается при сборке».
+- **Подстановки** `{{ key }}`/`{{ a.b.c }}`/`{{ key|upper }}`/`{{ snippet("…") }}` —
+  из frontmatter заметки и defines (настройка «Defines», как `-oo define=…`);
+  сниппеты — `<!-- vaultline:snippet name -->…<!-- /vaultline:snippet -->` в vault.
+  Фильтры: `upper`, `lower`, `title`, `capitalize`, `trim`, `text`, `escape`.
+- **Build-time чипы** `{{ … }}` и `{include}`/`{openapi}`/…; алиасы
+  плейсхолдеров `{page}`/`{pages}`/`{title}`/`{chapter}`/`{section}`/`{date}`/
+  `{time}`/`{name}` — те же чипы, что `{{ … }}` (канон `{…}` → `{{ … }}`).
+- **Трансклюзия блоков** `![[Заметка#^id]]` — включая **не-ASCII** идентификаторы:
+  Obsidian распознаёт только латинские якоря блоков, остальные плагин находит в
+  исходнике заметки и рендерит сам (`render/embeds.ts`).
+- **Команды диагностики:** «VL: Диагностика» — версия плагина и включённые шаги
+  (проверка, что Obsidian загрузил именно эту сборку); «VL: Диагностика документа» —
+  отчёт о том, что плагин видит в отрендеренной заметке (счётчики разметки и
+  фрагменты DOM мест, похожих на необработанные конструкции), копируется в буфер.
+- **Live preview**: **все блочные конструкции — единый виджет** `.vl-block`:
+  тонкая рамка по наведению и **подпись конструкции** в правом верхнем
+  углу (`.vl-block-edit` — `{figure} assets/x.png`, `{grid} 3`, `///`,
+  `::: {.note}`, «список определений», `таблица · [ Подпись ]`); клик по
+  подписи ставит курсор в исходник — правка. Виджеты: MMD- и grid-таблицы,
+  колонки, ```` ```math ````, `///`, fenced div (в т.ч. алиас
+  `{.page-break}`), списки определений, MyST-директивы. VL-синтаксис
+  (`{#id}`/`{.class}`/`{-}`/`^ref`, фенс-линии `:::`, `{{ … }}`) вне курсора
+  показывается **слабой разметкой**, инлайн-роли `{ref}`…`` и ссылки
+  `[#kind:label]` — рендерятся; при установке курсора — исходник (как нативные
+  конструкции Obsidian); при переключении режимов прокрутка сохраняется.
+  Примеры в блоках кода не считаются конструкциями (`code-regions.ts`).
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Конвейер markdown-it использует `markdown-it-myst-extras` (`(label)=`, `:::` фенсы,
+`%`-комментарии, `+++`).
 
-## Add your files
+**Проверочный vault:** `docs/vl-markdown/test-vault/` — заметки по всем разделам
+диалекта с ожидаемым поведением в Preview и Live Edit (см. `README.md` там же).
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Документация для разработки
 
+- `KNOWLEDGE.md` — база знаний: архитектура, особенности DOM Obsidian,
+  диагностика и журнал шагов, ограничения, история версий.
+- `docs/studies/vl-markdown-plugin-plan.md` — план следующего этапа (P1–P11).
+- `docs/studies/vl-markdown-plugin-review.md` — сверка со спекой и план R0–R6.
+- `docs/vl-markdown/test-vault/` — тестовый vault с чек-листом.
+
+## Установка (вручную)
+
+1. `pnpm install && pnpm run build`
+2. Скопировать `release/vl-markdown/` в `<vault>/.obsidian/plugins/vl-markdown/`.
+3. Включить плагин в Obsidian.
+
+## Разработка
+
+```bash
+pnpm install
+pnpm run dev        # esbuild watch → main.js
+pnpm run build      # minified bundle
+pnpm run typecheck  # tsc --noEmit
+pnpm run lint       # официальный линтер Obsidian (eslint-plugin-obsidianmd)
+pnpm test           # node --test (linkedom)
+pnpm run smoke:reading  # прогон собранного плагина по заметкам тестового vault
+pnpm run check:vault    # проверка ссылок/якорей/вложений vault
+pnpm run check          # всё подряд: typecheck, тесты, линтер, стенды, ссылки
+pnpm run version:bump   # 0.2.1 → 0.2.2 (manifest/package/versions)
+pnpm run deploy:vault   # разложить сборку в <repo>/docs/.obsidian/plugins/vl-markdown
+pnpm run release:local  # bump + build + deploy — одна команда на итерацию
 ```
-cd existing_repo
-git remote add origin https://gitlab.sovtehsnab.ru/rodionov/vlm.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+### Стенд и проверка vault
 
-- [ ] [Set up project integrations](https://gitlab.sovtehsnab.ru/rodionov/vlm/-/settings/integrations)
+- **`scripts/smoke-reading.mjs`** — прогоняет **собранный** `main.js` по тексту
+  заметок `docs/vl-markdown/test-vault` с заглушками Obsidian API
+  (`scripts/stubs/`), linkedom и markdown-it, и проверяет по `EXPECT`, что
+  конструкции действительно отрендерились (списки определений, подписи таблиц,
+  картинки, data-URI, роли, директивы). Ловит то, что не покрывается
+  unit-тестами: падение шагов на реальном тексте и «тихую» потерю разметки.
+  Полезные ключи: `--vault=<путь>`, `--notes=<каталог>`, `--bundle=<main.js>`,
+  `--show=<regex>` (печатать HTML подходящих секций),
+  `--section-root=wrapper|element` — что считать секцией: обёртку или сам блок.
+  Obsidian в разных случаях отдаёт пост-процессору то одно, то другое, поэтому
+  прогон делается **дважды** (`smoke:reading` и `smoke:reading:element`).
+- **`scripts/check-vault-links.mjs`** — проверяет `[[Заметка#Заголовок]]`,
+  `[[#^блок]]` и пути картинок в заметках vault: заголовок/блок должны
+  существовать, файл — находиться в vault.
 
-## Collaborate with your team
+Оба скрипта рассчитаны на локальный запуск: если каталога заметок нет (например,
+в CI только плагин), они завершаются с успехом и сообщением «пропуск».
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Структура: `src/render/*` — чистые функции рендера (тестируются без Obsidian);
+`src/reading.ts` — `registerMarkdownPostProcessor`; `src/main.ts` — жизненный цикл.
