@@ -1,0 +1,131 @@
+# GitLab CI — основная площадка разработки.
+# GitHub-зеркало (RUV64/vl-markdown) питает каталог Obsidian Community Plugins:
+# job `mirror_github` пушит ветку main и теги, а GitHub Actions (.github/workflows)
+# собирает релиз и прикрепляет main.js / manifest.json / styles.css.
+
+stages:
+  - test
+  - release
+  - mirror
+
+default:
+  image: node:24
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - node_modules/
+      - .pnpm-store/
+
+.node_setup:
+  before_script:
+    - 'corepack enable'
+    - 'node -v'
+    - 'pnpm -v'
+    - 'pnpm install --frozen-lockfile --store-dir .pnpm-store'
+
+# === CI (source: .github/workflows/ci.yml) ===
+ci:
+  stage: test
+  extends: .node_setup
+  script:
+    - 'echo "--- Type check ---"'
+    - 'pnpm run typecheck'
+    - 'echo "--- Lint ---"'
+    - 'pnpm run lint'
+    - 'echo "--- Unit tests ---"'
+    - 'pnpm test'
+    - 'echo "--- Build ---"'
+    - 'pnpm run build'
+    - 'echo "--- Validate submission prerequisites ---"'
+    - 'pnpm run submission:check'
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+
+# === Release (source: .github/workflows/release.yml) ===
+release_build:
+  stage: release
+  extends: .node_setup
+  script:
+    - 'pnpm run build'
+    - 'VERSION="${CI_COMMIT_TAG#v}"'
+    - 'echo "VERSION=${VERSION}" > release.env'
+    - 'echo "Release version: ${VERSION}"'
+    - 'MANIFEST_VERSION=$(node -p "require(\"./manifest.json\").version")'
+    - 'if [ "$MANIFEST_VERSION" != "$VERSION" ]; then echo "manifest.json version ($MANIFEST_VERSION) != tag ($VERSION)" >&2; exit 1; fi'
+    - 'ls -la release/vl-markdown || true'
+  artifacts:
+    paths:
+      - 'release/vl-markdown/main.js'
+      - 'release/vl-markdown/manifest.json'
+      - 'release/vl-markdown/styles.css'
+    reports:
+      dotenv: release.env
+    expire_in: 30 days
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
+
+create_release:
+  stage: release
+  # Явный вызов Releases API вместо `release:`/release-cli: на этом инстансе
+  # release-cli уходит в glab и получает 404 (неверный хост), поэтому релиз
+  # создаём напрямую через CI_JOB_TOKEN.
+  image: alpine:3.20
+  needs:
+    - job: release_build
+      artifacts: true
+  script:
+    - 'apk add --no-cache curl jq >/dev/null'
+    - 'echo "Creating GitLab Release for ${CI_COMMIT_TAG} (version ${VERSION})"'
+    - |
+      cat > release.json <<JSON
+      {
+        "name": "${CI_COMMIT_TAG}",
+        "tag_name": "${CI_COMMIT_TAG}",
+        "description": "Automated release for ${CI_COMMIT_TAG}",
+        "assets": {
+          "links": [
+            {"name":"main.js","url":"${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/main.js?job=release_build","link_type":"other"},
+            {"name":"manifest.json","url":"${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/manifest.json?job=release_build","link_type":"other"},
+            {"name":"styles.css","url":"${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/styles.css?job=release_build","link_type":"other"}
+          ]
+        }
+      }
+      JSON
+    - 'jq . release.json >/dev/null'
+    - |
+      curl --silent --show-error --request POST \
+        --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+        --header "Content-Type: application/json" \
+        --data @release.json \
+        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases" | tee response.json
+    - 'jq -e ".tag_name == \"${CI_COMMIT_TAG}\"" response.json >/dev/null'
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
+
+# === Зеркало на GitHub (полный исходник для каталога Obsidian) ===
+# Требуется masked CI-переменная GITHUB_MIRROR_TOKEN — fine-grained PAT
+# с доступом к репозиторию RUV64/vl-markdown и правами:
+#   • Contents: Read and write  — push коммитов и тегов (refs);
+#   • Workflows: Read and write — зеркало пушит и .github/workflows/**,
+#     без этого GitHub отклоняет push («refusing to allow a Personal Access
+#     Token to create or update workflow … without workflow scope»);
+#   • Metadata: Read-only       — обязательное, добавляется автоматически.
+# Без переменной job пропускается (rules), пайплайн не падает.
+mirror_github:
+  stage: mirror
+  variables:
+    GIT_DEPTH: 0
+  rules:
+    - if: '$GITHUB_MIRROR_TOKEN && $CI_COMMIT_BRANCH == "main"'
+    - if: '$GITHUB_MIRROR_TOKEN && $CI_COMMIT_TAG'
+  script:
+    - 'git remote add github "https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/RUV64/vl-markdown.git" 2>/dev/null || git remote set-url github "https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/RUV64/vl-markdown.git"'
+    - |
+      # Ветки пушим без --force: GitHub main защищён, зеркало движется
+      # только fast-forward. Теги — без force, чтобы не переписывать историю.
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        git push github "refs/tags/${CI_COMMIT_TAG}"
+      else
+        git push github "HEAD:refs/heads/${CI_COMMIT_BRANCH}"
+      fi

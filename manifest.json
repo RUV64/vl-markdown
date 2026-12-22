@@ -1,10 +1,9 @@
 {
   "id": "vl-markdown",
   "name": "VL Markdown",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "minAppVersion": "1.4.0",
-  "description": "Рендер конструкций VL Markdown (MultiMarkdown-таблицы, разрыв «///», колонки, fenced divs, формулы, атрибуты) в режиме просмотра — как в сборке VaultLine.",
+  "description": "Render VL Markdown constructs in reading view and live preview: MultiMarkdown tables with captions, columns, fenced divs, math, attributes and cross-references, the way VaultLine builds them.",
   "author": "Yuri Rodionov",
-  "authorUrl": "",
   "isDesktopOnly": false
 }

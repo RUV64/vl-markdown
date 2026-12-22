@@ -14,7 +14,7 @@
  *
  * Аргументы/переменные:
  *   --vault=<путь>   корень vault Obsidian   (по умолчанию <repo>/docs)
- *   --notes=<путь>   каталог заметок внутри vault (по умолчанию vl-markdown/test-vault)
+ *   --notes=<путь>   каталог заметок внутри vault (по умолчанию test-vault)
  *   --bundle=<путь>  собранный main.js       (по умолчанию release/vl-markdown/main.js)
  *   --show=<regex>   печатать HTML секций, чей текст подходит под регулярку
  *
@@ -28,7 +28,6 @@ import { fileURLToPath } from "node:url";
 
 const require_ = createRequire(import.meta.url);
 const PLUGIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO_ROOT = path.resolve(PLUGIN_DIR, "../..");
 
 /* ─────────────────────────── аргументы ─────────────────────────── */
 
@@ -37,8 +36,8 @@ const arg = (name, fallback) => {
 	return hit ? hit.slice(name.length + 3) : fallback;
 };
 
-const vaultRoot = path.resolve(arg("vault", path.join(REPO_ROOT, "docs")));
-const notesDir = arg("notes", "vl-markdown/test-vault");
+const vaultRoot = path.resolve(arg("vault", path.join(PLUGIN_DIR, "docs")));
+const notesDir = arg("notes", "test-vault");
 const bundlePath = path.resolve(arg("bundle", path.join(PLUGIN_DIR, "release/vl-markdown/main.js")));
 const showRe = arg("show", "") ? new RegExp(arg("show", "")) : null;
 /**

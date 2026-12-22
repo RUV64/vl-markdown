@@ -34,6 +34,11 @@ build/
 dist/
 DIST/
 
+# Obsidian plugin build artifacts — поставляются через GitHub Releases, не в git
+main.js
+main.js.map
+release/
+
 *.build/
 *.onefile-build/
 *.egg-info/

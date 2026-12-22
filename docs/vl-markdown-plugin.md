@@ -273,7 +273,9 @@ DEFAULTS = {
   разработки; `styles.css` рядом.
 - `manifest.json`: `{ id: "vl-markdown", name: "VL Markdown", version, minAppVersion, isDesktopOnly: false }`.
 - Установка: вручную в `.obsidian/plugins/vl-markdown/` → включить; для тестеров —
-  **BRAT**; публикация в community plugins (PR в `obsidian-releases`).
+  **BRAT**; публикация в community plugins — через GitHub-зеркало
+  `RUV64/vl-markdown` и портал `community.obsidian.md`
+  (`docs/community-plugins-submission.md`).
 - Зависимости (bundled): `markdown-it`, `markdown-it-myst-extras`. Цитаты
   `{cite}`/`{bibliography}` — **встроенный фолбэк** (`render/citations.ts`),
   без `citeproc-js`; MMD-таблицы — собственный парсер (`render/mmd-table.ts`),
@@ -400,7 +402,8 @@ DEFAULTS = {
 — **125 passed**; `pnpm run typecheck`, `pnpm run build` и официальный линтер
 (`pnpm run lint`) — чисто (1 известное предупреждение о декларативных настройках).
 
-Осталось: **M7 (публикация — не делаем)**.
+Осталось: **M7 (публикация)** — подготовка завершена, заявка подаётся на
+`community.obsidian.md` (см. `docs/community-plugins-submission.md`).
 
 > Срез M1 сделан DOM-трансформами (без полного ре-рендера секции): безопасно для
 > остальных блоков (callout/wikilink/mermaid не трогаются). MMD-таблицы

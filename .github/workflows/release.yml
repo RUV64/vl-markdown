@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      # Только числовой формат (например, 0.2.15), без префикса 'v':
+      # тег обязан совпадать с version в manifest.json, иначе Obsidian
+      # не сопоставит релиз с плагином.
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+  # Нужно для artifact attestations (провенанс сборки).
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve version
+        id: version
+        run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify manifest version matches the tag
+        run: |
+          MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+          if [ "$MANIFEST_VERSION" != "${{ steps.version.outputs.version }}" ]; then
+            echo "::error::manifest.json version ($MANIFEST_VERSION) != tag (${{ steps.version.outputs.version }})"
+            exit 1
+          fi
+          echo "manifest version OK: $MANIFEST_VERSION"
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Validate submission prerequisites
+        run: pnpm run submission:check
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/vl-markdown/main.js
+            release/vl-markdown/manifest.json
+            release/vl-markdown/styles.css
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          # Только поддерживаемые Obsidian файлы: лишние ассеты каталог
+          # помечает отдельной рекомендацией.
+          fail_on_unmatched_files: true
+          files: |
+            release/vl-markdown/main.js
+            release/vl-markdown/manifest.json
+            release/vl-markdown/styles.css

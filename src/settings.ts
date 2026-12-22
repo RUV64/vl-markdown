@@ -1,4 +1,5 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
+import type { SettingDefinitionItem } from "obsidian";
 
 import type MarkdownVL from "./main";
 
@@ -53,6 +54,62 @@ export const DEFAULT_SETTINGS: MarkdownVLSettings = {
   defines: "",
 };
 
+/** Вид контрола настройки. */
+type ControlKind = "toggle" | "text" | "textarea" | "dropdown";
+
+/** Описание одной строки настроек (общее для обоих API). */
+interface SettingSpec {
+  key: keyof MarkdownVLSettings;
+  label: string;
+  desc: string;
+  kind: ControlKind;
+  placeholder?: string;
+  rows?: number;
+  options?: Record<string, string>;
+}
+
+/**
+ * Единственный список настроек: из него строится и декларативный
+ * `getSettingDefinitions()` (Obsidian 1.13+, поиск по настройкам), и
+ * императивный `display()` (Obsidian < 1.13). Держать в одном месте, чтобы
+ * реализации не расходились.
+ */
+const SETTINGS: SettingSpec[] = [
+  { key: "enableTables", kind: "toggle", label: "MultiMarkdown-таблицы", desc: "caption [ … ], colspan ||, rowspan ^^, multibody, выравнивание." },
+  { key: "enableColumns", kind: "toggle", label: "Колонки", desc: "::::{grid} + :::{grid-item} и > [!multi-column]." },
+  { key: "enablePageBreak", kind: "toggle", label: "Разрыв страницы ///", desc: "Строка /// → визуальный разделитель." },
+  { key: "enableFencedDivs", kind: "toggle", label: "Fenced div ::: {.class}", desc: 'Контейнеры ::: → <div class="…">.' },
+  { key: "enableDefLists", kind: "toggle", label: "Списки определений", desc: "«Термин» + «: Определение» → список определений." },
+  { key: "enableXrefs", kind: "toggle", label: "Кросс-ссылки", desc: "{#fig:label}, [#fig:label], {ref}/{numref} (нумерация локальная)." },
+  { key: "enableIndex", kind: "toggle", label: "Указатель {index}", desc: "Роль {index}`термин` и директива {index}." },
+  { key: "enableCitations", kind: "toggle", label: "Цитаты CSL (фолбэк)", desc: "{cite}/{bibliography}: numeric или author-date." },
+  { key: "enableChips", kind: "toggle", label: "Build-time чипы", desc: "{{ … }} и {include}/{openapi}/… как чипы." },
+  { key: "enableDirectives", kind: "toggle", label: "MyST-директивы", desc: "```{note}```, ```{figure}```, ```{table}```, ```{glossary}```, ```{only}```/```{if}``` и др." },
+  { key: "enableMath", kind: "toggle", label: "Формулы", desc: "```math и блочные формулы с меткой $$…$$ {#eq:…}." },
+  { key: "enableLivePreview", kind: "toggle", label: "Live preview", desc: "Виджет «///» и подсветка ::: / {{ }} в редакторе." },
+  {
+    key: "bibPath",
+    kind: "text",
+    label: "Путь к .bib",
+    desc: "Относительно корня vault (для {cite}/{bibliography}).",
+    placeholder: "references.bib",
+  },
+  {
+    key: "defines",
+    kind: "textarea",
+    label: "Defines (условия и подстановки)",
+    desc: "Строки key=value (как -oo define=key=value в VaultLine): для {if}/{only} и {{ key }}.",
+    placeholder: "product=vaultline\nedition=pro",
+  },
+  {
+    key: "cslStyle",
+    kind: "dropdown",
+    label: "Стиль цитирования",
+    desc: "numeric или author-date (полный CSL — при сборке VaultLine).",
+    options: { numeric: "numeric", "author-date": "author-date" },
+  },
+];
+
 export class MarkdownVLSettingTab extends PluginSettingTab {
   plugin: MarkdownVL;
 
@@ -61,72 +118,75 @@ export class MarkdownVLSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
+  /**
+   * Obsidian 1.13+: декларативные определения — настройки появляются в поиске
+   * по настройкам, значения сохраняет Obsidian. На более старых версиях метод
+   * не вызывается, вкладку рисует `display()`.
+   */
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return SETTINGS.map((spec): SettingDefinitionItem => {
+      const { key, label, desc } = spec;
+      switch (spec.kind) {
+        case "toggle":
+          return { name: label, desc, control: { type: "toggle", key } };
+        case "dropdown":
+          return { name: label, desc, control: { type: "dropdown", key, options: spec.options ?? {} } };
+        case "textarea":
+          return {
+            name: label,
+            desc,
+            control: { type: "textarea", key, placeholder: spec.placeholder, rows: spec.rows },
+          };
+        case "text":
+          return { name: label, desc, control: { type: "text", key, placeholder: spec.placeholder } };
+      }
+    });
+  }
+
+  /** Obsidian < 1.13: императивная отрисовка того же набора настроек. */
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
+    for (const spec of SETTINGS) this.renderSetting(containerEl, spec);
+  }
 
-    const toggle = (name: keyof MarkdownVLSettings, label: string, desc: string) =>
-      new Setting(containerEl)
-        .setName(label)
-        .setDesc(desc)
-        .addToggle((t) =>
-          t.setValue(Boolean(this.plugin.settings[name])).onChange(async (v) => {
-            (this.plugin.settings[name] as boolean) = v;
-            await this.plugin.saveSettings();
-          })
+  private renderSetting(containerEl: HTMLElement, spec: SettingSpec): void {
+    const setting = new Setting(containerEl).setName(spec.label).setDesc(spec.desc);
+    const save = (value: string | boolean) => {
+      Object.assign(this.plugin.settings, { [spec.key]: value });
+      void this.plugin.saveSettings();
+    };
+
+    switch (spec.kind) {
+      case "toggle":
+        setting.addToggle((t) =>
+          t.setValue(Boolean(this.plugin.settings[spec.key])).onChange((v) => save(v))
         );
-
-    toggle("enableTables", "MultiMarkdown-таблицы", "caption [ … ], colspan ||, rowspan ^^, multibody, выравнивание.");
-    toggle("enableColumns", "Колонки", "::::{grid} + :::{grid-item} и > [!multi-column].");
-    toggle("enablePageBreak", "Разрыв страницы ///", "Строка /// → визуальный разделитель.");
-    toggle("enableFencedDivs", "Fenced div ::: {.class}", 'Контейнеры ::: → <div class="…">.');
-    toggle("enableDefLists", "Списки определений", "«Термин» + «: Определение» → список определений.");
-    toggle("enableXrefs", "Кросс-ссылки", "{#fig:label}, [#fig:label], {ref}/{numref} (нумерация локальная).");
-    toggle("enableIndex", "Указатель {index}", "Роль {index}`термин` и директива {index}.");
-    toggle("enableCitations", "Цитаты CSL (фолбэк)", "{cite}/{bibliography}: numeric или author-date.");
-    toggle("enableChips", "Build-time чипы", "{{ … }} и {include}/{openapi}/… как чипы.");
-    toggle("enableDirectives", "MyST-директивы", "```{note}```, ```{figure}```, ```{table}```, ```{glossary}```, ```{only}```/```{if}``` и др.");
-    toggle("enableMath", "Формулы", "```math и блочные формулы с меткой $$…$$ {#eq:…}.");
-    toggle("enableLivePreview", "Live preview", "Виджет «///» и подсветка ::: / {{ }} в редакторе.");
-
-    new Setting(containerEl)
-      .setName("Путь к .bib")
-      .setDesc("Относительно корня vault (для {cite}/{bibliography}).")
-      .addText((t) =>
-        t
-          .setPlaceholder("references.bib")
-          .setValue(this.plugin.settings.bibPath)
-          .onChange(async (v) => {
-            this.plugin.settings.bibPath = v.trim();
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Defines (условия и подстановки)")
-      .setDesc("Строки key=value (как -oo define=key=value в VaultLine): для {if}/{only} и {{ key }}.")
-      .addTextArea((t) =>
-        t
-          .setPlaceholder("product=vaultline\nedition=pro")
-          .setValue(this.plugin.settings.defines)
-          .onChange(async (v) => {
-            this.plugin.settings.defines = v;
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Стиль цитирования")
-      .setDesc("numeric или author-date (полный CSL — при сборке VaultLine).")
-      .addDropdown((d) =>
-        d
-          .addOption("numeric", "numeric")
-          .addOption("author-date", "author-date")
-          .setValue(this.plugin.settings.cslStyle)
-          .onChange(async (v) => {
-            this.plugin.settings.cslStyle = v;
-            await this.plugin.saveSettings();
-          })
-      );
+        break;
+      case "text":
+        setting.addText((t) =>
+          t
+            .setPlaceholder(spec.placeholder ?? "")
+            .setValue(String(this.plugin.settings[spec.key]))
+            .onChange((v) => save(v.trim()))
+        );
+        break;
+      case "textarea":
+        setting.addTextArea((t) =>
+          t
+            .setPlaceholder(spec.placeholder ?? "")
+            .setValue(String(this.plugin.settings[spec.key]))
+            .onChange((v) => save(v))
+        );
+        break;
+      case "dropdown":
+        setting.addDropdown((d) =>
+          d
+            .addOptions(spec.options ?? {})
+            .setValue(String(this.plugin.settings[spec.key]))
+            .onChange((v) => save(v))
+        );
+        break;
+    }
   }
 }

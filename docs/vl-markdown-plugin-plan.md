@@ -252,7 +252,9 @@ headless его нет. Сейчас их проверяет только пол
 - `{include}` — проверить «пустые строки» после нормализации (вопрос с прошлых
   сессий).
 - Автонумерация подписей «Таблица N.» / «Рис. N» в `<caption>`/`<figcaption>`.
-- Публикация в community plugins — **не делаем** (решение прежнее).
+- Публикация в community plugins — **подготовлена** (GitHub-зеркало
+  `RUV64/vl-markdown`, портал `community.obsidian.md`); см.
+  `docs/community-plugins-submission.md`.
 
 ## 4. Рекомендуемый порядок
 

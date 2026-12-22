@@ -20,10 +20,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PLUGIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPO_ROOT = path.resolve(PLUGIN_DIR, "../..");
 
-const vaultRoot = path.resolve(process.argv[2] ?? path.join(REPO_ROOT, "docs"));
-const notesDir = process.argv[3] ?? "vl-markdown/test-vault";
+const vaultRoot = path.resolve(process.argv[2] ?? path.join(PLUGIN_DIR, "docs"));
+const notesDir = process.argv[3] ?? "test-vault";
 const root = path.join(vaultRoot, notesDir);
 
 const walk = (dir, out = []) => {

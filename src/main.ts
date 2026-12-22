@@ -67,8 +67,16 @@ export default class MarkdownVL extends Plugin {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
   }
 
+  /**
+   * Переопределяем, чтобы сбрасывать кэши исходников при любом сохранении —
+   * включая случай, когда настройки пишет декларативный API Obsidian 1.13+.
+   */
+  async saveData(data: unknown): Promise<void> {
+    await super.saveData(data);
+    invalidateCaches();
+  }
+
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
-    invalidateCaches();
   }
 }

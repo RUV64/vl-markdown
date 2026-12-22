@@ -24,16 +24,16 @@
 ## 2. Команды
 
 ```bash
-cd obsidian-plugins/obsidian-vl-markdown
+cd vlm
 pnpm install
 pnpm run typecheck   # tsc --noEmit
 pnpm run lint        # официальный линтер Obsidian (eslint-plugin-obsidianmd)
-pnpm test            # node --test (linkedom) — сейчас 166 passed
+pnpm test            # node --test (linkedom) — сейчас 174 passed
 pnpm run build       # esbuild production → main.js → release/vl-markdown/
 pnpm run dev         # esbuild watch
 
 pnpm run check          # ГЛАВНАЯ проверка: typecheck + тесты + линтер + 4 стенда + ссылки
-pnpm run smoke:reading  # стенд: секция = обёртка <div>
+pnpm run smoke:reading  # стенд: секция = обёртка <div> (vault: docs/test-vault)
 pnpm run smoke:reading:element  # стенд: секция = сам блок (Obsidian отдаёт и так)
 pnpm run smoke:reading:broken   # стенды с «поломками» (deflists, code)
 pnpm run check:vault    # ссылки/якоря/вложения тестового vault
@@ -263,11 +263,22 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 
 ## 6. Сборка / публикация
 
-- `.gitlab-ci.yml` job `build:plugins` собирает плагины
-  (`scripts/build-obsidian-plugins.sh`) и кладёт `dist/plugins/vl-markdown.zip`.
-  **Он не гоняет typecheck/тесты/линтер** — это пункт P7 плана.
+- **Публикация идёт через GitHub-зеркало `RUV64/vl-markdown`** (см.
+  `docs/community-plugins-submission.md`). Основная площадка — GitLab.
+  - `.gitlab-ci.yml`: stage `test` (typecheck + линтер + тесты + build +
+    `submission:check`), stage `release` (build + GitLab Release по тегу),
+    stage `mirror` (`mirror_github` пушит `main` и теги в GitHub; требует masked
+    `GITHUB_MIRROR_TOKEN` — fine-grained PAT с правами **Contents: Read and write**
+    + **Workflows: Read and write** (зеркало пушит `.github/workflows/**`),
+    Metadata добавляется автоматически).
+  - `.github/workflows/`: `ci.yml` и `release.yml` — release собирает плагин по
+    тегу, сверяет версию с `manifest.json` и прикрепляет `main.js`,
+    `manifest.json`, `styles.css` к GitHub Release.
+  - `scripts/validate-submission.mjs` (`pnpm run submission:check`) — локальная
+    проверка готовности к каталогу.
 - `build.js` копирует `manifest.json`/`styles.css`/`versions.json`/`main.js`
-  в `release/vl-markdown/`; `deploy:vault` — дальше в vault.
+  в `release/vl-markdown/`; `deploy:vault` — дальше в vault. `main.js` и
+  `release/` — **gitignore** (поставляются через GitHub Releases, не в git).
 - Версия: `manifest.json` + `package.json` + `versions.json` (правит `version:bump`).
 - **Правило сессии:** каждая сборка, которую отдаём на проверку, имеет свою
   версию (`release:local`), а в тексте отчёта указывается строка из
@@ -330,7 +341,9 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   таблиц и колонок (в Live) используется `MarkdownRenderer` — там она работает.
 - **П.11**: `==…==`, `#тег`, `^blockref` в **Source mode** подсвечивает сам
   Obsidian; плагин в source-режиме ничего не делает.
-- **Публикация в community plugins** — не делаем.
+- **Публикация в community plugins** — идёт через GitHub-зеркало
+  `RUV64/vl-markdown` (`docs/community-plugins-submission.md`); заявка подаётся
+  на `community.obsidian.md`.
 
 ## 8. Что осталось (подробности — в плане)
 
@@ -346,7 +359,7 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - `P7` — R6.5: CI плагина (typecheck + тесты + линтер в `build:plugins`).
 - Прочее: слияние списков определений в Live; декларативные настройки
   (Obsidian 1.13+ vs `minAppVersion` 1.4); CM-стенд для Live-виджетов;
-  автонумерация `Table N.`; публикация в каталог.
+  автонумерация `Table N.`.
 
 ## 9. История
 
