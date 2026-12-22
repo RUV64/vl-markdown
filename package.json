@@ -1,6 +1,6 @@
 {
   "name": "obsidian-vl-markdown",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "packageManager": "pnpm@12.30.1",
   "description": "VL Markdown for Obsidian: render VaultLine constructs (MultiMarkdown tables, page break ///, columns, fenced divs, math, attributes) in reading view and live preview",
   "author": "Yuri Rodionov",
@@ -16,7 +16,7 @@
     "version:bump": "node scripts/bump-version.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "esbuild tests/*.test.ts --bundle --platform=node --format=cjs --outdir=.tmp --out-extension:.js=.cjs && node --test .tmp",
+    "test": "esbuild tests/*.test.ts --bundle --platform=node --format=cjs --outdir=.tmp --out-extension:.js=.cjs && node --test .tmp/*.test.cjs",
     "smoke:reading": "node scripts/smoke-reading.mjs",
     "smoke:reading:element": "node scripts/smoke-reading.mjs --section-root=element",
     "check:vault": "node scripts/check-vault-links.mjs",

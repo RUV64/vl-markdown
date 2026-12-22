@@ -3,7 +3,7 @@
 **English** · [Русский](#русская-версия)
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A51.4.0-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.2.15-blue)](manifest.json)
+[![Version](https://img.shields.io/badge/version-0.2.16-blue)](manifest.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A524-339933?logo=node.js&logoColor=white)](.nvmrc)
 
