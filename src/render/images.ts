@@ -11,7 +11,7 @@
  *   сам вложение внутри URL не раскрывает).
  */
 
-import { ownerDoc, queryAll } from "../util";
+import { createEl, ownerDoc, queryAll } from "../util";
 
 export type FileReader = (name: string) => Promise<string | null>;
 
@@ -128,12 +128,12 @@ export function applyImageCaptions(root: ParentNode): void {
     const block = host.parentElement;
     if (!block) continue;
 
-    const figure = doc.createElement("figure");
+    const figure = createEl(doc, "figure");
     figure.className = "vl-figure";
     // Обтекание `{align=left|right}` — свойство блока: переносим класс на figure.
     const floatClass = Array.from(el.classList).find((c) => c.startsWith("vl-float-"));
     if (floatClass) figure.classList.add(floatClass);
-    const caption = doc.createElement("figcaption");
+    const caption = createEl(doc, "figcaption");
     caption.className = "vl-figcaption";
     caption.textContent = alt;
     const onlyImage = block.tagName === "P" && (block.textContent ?? "").trim() === "";
@@ -213,7 +213,7 @@ export async function applyDataUriImages(root: ParentNode, readFile: FileReader)
     if (!name) continue;
     const src = await inlineEmbed(m[2], name, readFile);
     if (!src) continue;
-    const img = doc.createElement("img");
+    const img = createEl(doc, "img");
     img.setAttribute("src", src);
     img.setAttribute("alt", m[1]);
     el.replaceChildren(img);

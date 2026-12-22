@@ -38,7 +38,7 @@ import {
 import type MarkdownIt from "markdown-it";
 
 import type MarkdownVL from "../main";
-import { escapeHtml, htmlFragment } from "../util";
+import { createDiv, createEl, createSpan, escapeHtml, htmlFragment } from "../util";
 import { readEmbed } from "../vault";
 import { collectCitedKeys } from "./citations";
 import { applyChips } from "./chips";
@@ -126,10 +126,10 @@ class BlockWidget extends WidgetType {
 
   toDOM(view: EditorView): HTMLElement {
     const doc = view.dom.ownerDocument;
-    const wrapper = doc.createElement("div");
+    const wrapper = createDiv(doc);
     wrapper.className = "vl-block";
 
-    const edit = doc.createElement("button");
+    const edit = createEl(doc, "button");
     edit.type = "button";
     edit.className = "vl-block-edit";
     edit.textContent = this.opts.label;
@@ -141,7 +141,7 @@ class BlockWidget extends WidgetType {
       view.focus();
     });
 
-    const content = doc.createElement("div");
+    const content = createDiv(doc);
     content.className = "markdown-rendered vl-block-content";
     wrapper.append(edit, content);
 
@@ -210,7 +210,7 @@ function pageBreakWidget(from: number): BlockWidget {
     label: constructLabel("page-break"),
     signature: "page-break",
     fill: (content) => {
-      const div = content.ownerDocument.createElement("div");
+      const div = createDiv(content.ownerDocument);
       div.className = "vl-pagebreak";
       div.textContent = "разрыв страницы";
       content.appendChild(div);
@@ -228,7 +228,7 @@ function mathWidget(from: number, source: string): BlockWidget {
       try {
         content.appendChild(renderMath(source, true));
       } catch {
-        const pre = content.ownerDocument.createElement("pre");
+        const pre = createEl(content.ownerDocument, "pre");
         pre.textContent = source;
         content.appendChild(pre);
       }
@@ -275,7 +275,7 @@ async function fillCells(
   for (const placeholder of Array.from(content.querySelectorAll("[data-vl-cell]"))) {
     const index = Number(placeholder.getAttribute("data-vl-cell"));
     const text = cells[index] ?? "";
-    const holder = placeholder.ownerDocument.createElement("span");
+    const holder = createSpan(placeholder.ownerDocument);
     placeholder.replaceWith(holder);
     if (!text.trim()) continue;
     try {
@@ -357,14 +357,14 @@ function columnsWidget(
     fill: (content) => {
       content.classList.add("vl-lp-columns");
       const doc = content.ownerDocument;
-      const grid = doc.createElement("div");
+      const grid = createDiv(doc);
       grid.className = "vl-grid";
       grid.style.setProperty("--vl-cols", String(block.cols));
       // Ячейки наполняются ниже: рендер Obsidian + VL-шаги (как в таблицах).
       cells.forEach((_, index) => {
-        const cell = doc.createElement("div");
+        const cell = createDiv(doc);
         cell.className = "vl-grid-item";
-        const holder = doc.createElement("div");
+        const holder = createDiv(doc);
         holder.setAttribute("data-vl-cell", String(index));
         cell.appendChild(holder);
         grid.appendChild(cell);
@@ -398,13 +398,13 @@ function defListWidget(from: number, range: DefListRange, md: MarkdownIt): Block
     signature: `def-list:${range.term}\u0000${range.defs.join("\u0000")}`,
     fill: (content) => {
       const doc = content.ownerDocument;
-      const dl = doc.createElement("dl");
+      const dl = createEl(doc, "dl");
       dl.className = "vl-deflist";
-      const dt = doc.createElement("dt");
+      const dt = createEl(doc, "dt");
       dt.appendChild(htmlFragment(doc, renderInline(md, range.term)));
       dl.appendChild(dt);
       for (const def of range.defs) {
-        const dd = doc.createElement("dd");
+        const dd = createEl(doc, "dd");
         dd.appendChild(htmlFragment(doc, renderInline(md, def)));
         dl.appendChild(dd);
       }
@@ -470,7 +470,7 @@ class DataUriImageWidget extends WidgetType {
     return other.src === this.src && other.alt === this.alt;
   }
   toDOM(view: EditorView): HTMLElement {
-    const img = view.dom.ownerDocument.createElement("img");
+    const img = createEl(view.dom.ownerDocument, "img");
     img.className = "vl-lp-image";
     img.setAttribute("alt", this.alt);
     void resolveDataUriInline(this.src, this.readFile)
@@ -504,7 +504,7 @@ class InlineWidget extends WidgetType {
   }
   toDOM(view: EditorView): HTMLElement {
     const doc = view.dom.ownerDocument;
-    const holder = doc.createElement("span");
+    const holder = createSpan(doc);
     holder.className = "vl-lp-inline vl-lp-link";
     holder.appendChild(htmlFragment(doc, this.html));
     holder.addEventListener("mousedown", (ev) => {

@@ -1,6 +1,6 @@
 {
   "name": "obsidian-vl-markdown",
-  "version": "0.2.16",
+  "version": "0.2.17",
   "packageManager": "pnpm@12.30.1",
   "description": "VL Markdown for Obsidian: render VaultLine constructs (MultiMarkdown tables, page break ///, columns, fenced divs, math, attributes) in reading view and live preview",
   "author": "Yuri Rodionov",
@@ -24,6 +24,7 @@
     "deploy": "node build.js",
     "deploy:vault": "node scripts/deploy-vault.mjs",
     "release:local": "pnpm run version:bump && pnpm run build && pnpm run deploy:vault",
+    "release:notes": "node scripts/release-notes.mjs",
     "submission:check": "node scripts/validate-submission.mjs",
     "smoke:reading:broken": "node scripts/smoke-reading.mjs --break=deflists && node scripts/smoke-reading.mjs --break=code"
   },

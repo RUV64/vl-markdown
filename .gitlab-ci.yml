@@ -57,12 +57,14 @@ release_build:
     - 'echo "Release version: ${VERSION}"'
     - 'MANIFEST_VERSION=$(node -p "require(\"./manifest.json\").version")'
     - 'if [ "$MANIFEST_VERSION" != "$VERSION" ]; then echo "manifest.json version ($MANIFEST_VERSION) != tag ($VERSION)" >&2; exit 1; fi'
+    - 'pnpm run release:notes -- "${VERSION}"'
     - 'ls -la release/vl-markdown || true'
   artifacts:
     paths:
       - 'release/vl-markdown/main.js'
       - 'release/vl-markdown/manifest.json'
       - 'release/vl-markdown/styles.css'
+      - 'release/notes.md'
     reports:
       dotenv: release.env
     expire_in: 30 days
@@ -82,20 +84,18 @@ create_release:
     - 'apk add --no-cache curl jq >/dev/null'
     - 'echo "Creating GitLab Release for ${CI_COMMIT_TAG} (version ${VERSION})"'
     - |
-      cat > release.json <<JSON
-      {
-        "name": "${CI_COMMIT_TAG}",
-        "tag_name": "${CI_COMMIT_TAG}",
-        "description": "Automated release for ${CI_COMMIT_TAG}",
-        "assets": {
-          "links": [
-            {"name":"main.js","url":"${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/main.js?job=release_build","link_type":"other"},
-            {"name":"manifest.json","url":"${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/manifest.json?job=release_build","link_type":"other"},
-            {"name":"styles.css","url":"${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/styles.css?job=release_build","link_type":"other"}
-          ]
-        }
-      }
-      JSON
+      jq -n \
+        --arg name "${CI_COMMIT_TAG}" \
+        --arg tag "${CI_COMMIT_TAG}" \
+        --rawfile desc release/notes.md \
+        --arg main "${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/main.js?job=release_build" \
+        --arg manifest "${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/manifest.json?job=release_build" \
+        --arg styles "${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/release/vl-markdown/styles.css?job=release_build" \
+        '{name:$name, tag_name:$tag, description:$desc, assets:{links:[
+          {name:"main.js",url:$main,link_type:"other"},
+          {name:"manifest.json",url:$manifest,link_type:"other"},
+          {name:"styles.css",url:$styles,link_type:"other"}
+        ]}}' > release.json
     - 'jq . release.json >/dev/null'
     - |
       curl --silent --show-error --request POST \

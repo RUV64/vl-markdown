@@ -54,6 +54,9 @@ jobs:
       - name: Validate submission prerequisites
         run: pnpm run submission:check
 
+      - name: Generate release notes from CHANGELOG.md
+        run: pnpm run release:notes -- ${{ steps.version.outputs.version }}
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
@@ -67,6 +70,7 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
+          body_path: release/notes.md
           # Только поддерживаемые Obsidian файлы: лишние ассеты каталог
           # помечает отдельной рекомендацией.
           fail_on_unmatched_files: true

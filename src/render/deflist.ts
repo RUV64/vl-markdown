@@ -11,7 +11,7 @@
  */
 
 import { logStep } from "../debug";
-import { htmlFragment, ownerDoc } from "../util";
+import { createEl, htmlFragment, ownerDoc } from "../util";
 
 function isElement(node: Node): node is Element {
   return node.nodeType === 1;
@@ -65,12 +65,12 @@ function meaningfulLines(lines: Node[][]): Node[][] {
 }
 
 function buildDl(doc: Document, lines: Node[][]): HTMLElement {
-  const dl = doc.createElement("dl");
-  const dt = doc.createElement("dt");
+  const dl = createEl(doc, "dl");
+  const dt = createEl(doc, "dt");
   for (const n of lines[0]) dt.appendChild(n);
   dl.appendChild(dt);
   for (let i = 1; i < lines.length; i++) {
-    const dd = doc.createElement("dd");
+    const dd = createEl(doc, "dd");
     const rest = lines[i].slice();
     const first = rest[0];
     if (first && first.nodeType === 3) {
@@ -180,13 +180,13 @@ export function buildDefListFromSource(
   block: DefListRange,
   inline?: (markdown: string) => string
 ): HTMLElement {
-  const dl = doc.createElement("dl");
+  const dl = createEl(doc, "dl");
   dl.className = "vl-deflist";
-  const dt = doc.createElement("dt");
+  const dt = createEl(doc, "dt");
   dt.appendChild(inline ? htmlFragment(doc, inline(block.term)) : doc.createTextNode(block.term));
   dl.appendChild(dt);
   for (const def of block.defs) {
-    const dd = doc.createElement("dd");
+    const dd = createEl(doc, "dd");
     dd.appendChild(inline ? htmlFragment(doc, inline(def)) : doc.createTextNode(def));
     dl.appendChild(dd);
   }

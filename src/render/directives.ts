@@ -28,6 +28,8 @@ import {
   type DirectiveOptions,
 } from "./myst";
 
+import { createDiv, createEl, createSpan } from "../util";
+
 export type FileReader = (name: string) => Promise<string | null>;
 
 export interface DirectiveRequest {
@@ -61,19 +63,19 @@ function render(ctx: DirectiveContext, target: HTMLElement, markdown: string): P
 
 /** Плейсхолдер директивы-источника (данных в Obsidian нет). */
 function sourceBlock(doc: Document, name: string, arg: string): HTMLElement {
-  const box = doc.createElement("div");
+  const box = createDiv(doc);
   box.className = "vl-source-directive";
-  const label = doc.createElement("span");
+  const label = createSpan(doc);
   label.className = "vl-source-directive-name";
   label.textContent = `{${name}}`;
   box.appendChild(label);
   if (arg) {
-    const value = doc.createElement("span");
+    const value = createSpan(doc);
     value.className = "vl-source-directive-arg";
     value.textContent = arg;
     box.appendChild(value);
   }
-  const note = doc.createElement("span");
+  const note = createSpan(doc);
   note.className = "vl-source-directive-note";
   note.textContent = "раскрывается при сборке VaultLine";
   box.appendChild(note);
@@ -91,13 +93,13 @@ async function renderFigure(ctx: DirectiveContext, req: DirectiveRequest, target
   const width = req.options.width || "";
   const figclass = (req.options.figclass || "").trim();
 
-  const figure = doc.createElement("figure");
+  const figure = createEl(doc, "figure");
   figure.className = "myst-figure";
   if (align) figure.classList.add(`align-${align}`);
   for (const cls of figclass.split(/\s+/)) if (cls) figure.classList.add(cls);
   if (name) figure.id = name;
 
-  const holder = doc.createElement("div");
+  const holder = createDiv(doc);
   await render(ctx, holder, `![${alt}](${url})`);
   const img = holder.querySelector("img");
   if (img) {
@@ -105,7 +107,7 @@ async function renderFigure(ctx: DirectiveContext, req: DirectiveRequest, target
     figure.appendChild(img);
   }
   if (caption) {
-    const cap = doc.createElement("figcaption");
+    const cap = createEl(doc, "figcaption");
     cap.textContent = caption;
     figure.appendChild(cap);
   }
@@ -199,7 +201,7 @@ export async function renderDirective(
 
   if (name === "margin") {
     // Вынос блока на боковое поле (узкая колонка сбоку).
-    const box = doc.createElement("div");
+    const box = createDiv(doc);
     box.className = "vl-margin";
     target.appendChild(box);
     if (body.trim()) await render(ctx, box, body);
@@ -207,13 +209,13 @@ export async function renderDirective(
   }
 
   if (name === "glossary") {
-    const dl = doc.createElement("dl");
+    const dl = createEl(doc, "dl");
     dl.className = "myst-glossary";
     for (const { term, defs } of glossaryEntries(body)) {
-      const dt = doc.createElement("dt");
+      const dt = createEl(doc, "dt");
       dt.textContent = term;
       dl.appendChild(dt);
-      const dd = doc.createElement("dd");
+      const dd = createEl(doc, "dd");
       dd.textContent = defs.join(" ");
       dl.appendChild(dd);
     }
@@ -222,9 +224,9 @@ export async function renderDirective(
   }
 
   if (name === "appendix") {
-    const section = doc.createElement("section");
+    const section = createEl(doc, "section");
     section.className = "myst-appendix";
-    const heading = doc.createElement("h1");
+    const heading = createEl(doc, "h1");
     heading.textContent = arg ? `Приложение ${arg}` : "Приложение";
     section.appendChild(heading);
     target.appendChild(section);
@@ -235,10 +237,10 @@ export async function renderDirective(
   if (name === "review-comment") {
     // VaultLine без `--review` блок удаляет; в live edit показываем врезку (её видно и можно править).
     if (ctx.mode === "reading") return;
-    const box = doc.createElement("div");
+    const box = createDiv(doc);
     box.className = "myst-review-comment";
     if (arg.trim()) {
-      const title = doc.createElement("div");
+      const title = createDiv(doc);
       title.className = "myst-review-comment-author";
       title.textContent = `Рецензия: ${arg.trim()}`;
       box.appendChild(title);

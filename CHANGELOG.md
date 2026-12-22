@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to **VL Markdown** (`vl-markdown`) are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.17] — 2026-12-22
+
+### Changed
+
+- **DOM factory.** Every node is now built through a small `createEl` / `createDiv` /
+  `createSpan` layer instead of calling `document.createElement` directly — the
+  pattern the community plugin review asks for. Behaviour is unchanged (the render
+  code stays Obsidian-agnostic and runs on linkedom in tests).
+- **CSS.** The `{index}` list is laid out with CSS grid instead of CSS multicolumn,
+  and the "missing reference" underline and the weak-markup underline in live preview
+  use a dotted bottom border instead of `text-decoration`. Both were only partially
+  supported by the minimum Obsidian version (`minAppVersion`).
+
+### Added
+
+- **`CHANGELOG.md`** and automatic release notes: the GitHub Release body is generated
+  from this file (`pnpm run release:notes`).
+
+## [0.2.16] — 2026-12-22
+
+### Added
+
+- First release published to the Obsidian Community directory.
+- Renders VL Markdown Pure constructs in reading view and live preview: MultiMarkdown
+  tables (captions, `||`/`^^`, multibody), Pandoc grid tables, fenced divs and columns,
+  definition lists, `///` page breaks, attributes and anchors, images with captions,
+  math, cross-references, `{index}`, citations, MyST directives, substitutions,
+  build-time chips, and block transclusion.
+- Settings with per-construct toggles, using declarative definitions on Obsidian 1.13+
+  (`getSettingDefinitions()`) with an imperative fallback for older versions.
+
+[Unreleased]: https://github.com/RUV64/vl-markdown/compare/0.2.17...HEAD
+[0.2.17]: https://github.com/RUV64/vl-markdown/compare/0.2.16...0.2.17
+[0.2.16]: https://github.com/RUV64/vl-markdown/releases/tag/0.2.16

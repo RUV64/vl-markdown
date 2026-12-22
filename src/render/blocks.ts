@@ -8,7 +8,7 @@
  */
 
 import type { CodeFence } from "./code-regions";
-import { queryAll } from "../util";
+import { createDiv, queryAll } from "../util";
 
 const OPEN_RE = /^(:{3,})\s*(\S.*)?$/;
 const CLOSE_RE = /^(:{3,})\s*$/;
@@ -81,7 +81,7 @@ export function applyPageBreaks(root: ParentNode): void {
   const doc = (root as Element).ownerDocument ?? (root as Document);
   for (const el of queryAll(root, "p")) {
     if (!isPageBreakText(el.textContent ?? "")) continue;
-    const div = doc.createElement("div");
+    const div = createDiv(doc);
     div.className = "vl-pagebreak";
     // Текст прямо в узле (не через CSS ::after) — виден даже без styles.css.
     div.textContent = "разрыв страницы";
@@ -133,7 +133,7 @@ export function applyFencedDivs(root: ParentNode): void {
       inner.push(nodes[j]);
       j++;
     }
-    const div = doc.createElement("div");
+    const div = createDiv(doc);
     applyFenceClasses(div, info);
     for (const ch of inner) div.appendChild(ch);
     // `::: {.page-break}` — алиас `///`: содержимое не нужно, только разделитель.
@@ -154,11 +154,11 @@ export function applyMultiColumnCallouts(root: ParentNode): void {
   for (const callout of queryAll(root, '.callout[data-callout="multi-column"]')) {
     const nested = Array.from(callout.querySelectorAll(".callout"));
     if (nested.length === 0) continue;
-    const grid = doc.createElement("div");
+    const grid = createDiv(doc);
     grid.className = "vl-grid";
     grid.style.setProperty("--vl-cols", String(nested.length));
     for (const child of nested) {
-      const item = doc.createElement("div");
+      const item = createDiv(doc);
       item.className = "vl-grid-item";
       item.appendChild(child);
       grid.appendChild(item);

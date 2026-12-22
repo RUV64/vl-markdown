@@ -13,7 +13,7 @@
 
 import type MarkdownIt from "markdown-it";
 
-import { htmlFragment, makeEl, ownerDoc } from "../util";
+import { createDiv, htmlFragment, makeEl, ownerDoc } from "../util";
 import { applyFencedDivs, parseFenceInfo } from "./blocks";
 import { renderFragment } from "./pipeline";
 
@@ -187,7 +187,7 @@ export function renderFenceNode(doc: Document, node: FenceNode, md: MarkdownIt):
   for (const child of node.children) {
     if (child.kind === "text") {
       const html = renderFragment(md, child.lines.join("\n"));
-      const holder = doc.createElement("div");
+      const holder = createDiv(doc);
       holder.appendChild(htmlFragment(doc, html));
       while (holder.firstChild) div.appendChild(holder.firstChild);
     } else {
@@ -210,7 +210,7 @@ export interface SectionInfo {
 
 function fragmentNodes(doc: Document, md: MarkdownIt, text: string): Node[] {
   if (!text.trim()) return [];
-  const holder = doc.createElement("div");
+  const holder = createDiv(doc);
   holder.appendChild(htmlFragment(doc, renderFragment(md, text)));
   return Array.from(holder.childNodes);
 }

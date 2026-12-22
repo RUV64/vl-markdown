@@ -5,20 +5,24 @@
    - `manifest.json` → `"version": "X.Y.Z"`
    - `versions.json` → добавьте `"X.Y.Z": "1.4.0"` (или актуальный `minAppVersion`)
    Проще одной командой: `pnpm run version:bump` (правит все три файла разом).
-2. Проверьте сборку и проверки локально:
+2. Добавьте в `CHANGELOG.md` секцию `## [X.Y.Z] — <дата>` с изменениями
+   (формат — [Keep a Changelog](https://keepachangelog.com/)). Из неё workflow
+   соберёт тело релиза; без секции релиз упадёт.
+3. Проверьте сборку и проверки локально:
    ```bash
    pnpm install --frozen-lockfile
    pnpm run check          # typecheck + тесты + линтер + стенды + ссылки vault
    pnpm run build          # собирает release/vl-markdown/
+   pnpm run release:notes -- X.Y.Z   # проверка тела релиза → release/notes.md
    pnpm run submission:check
    ```
-3. Закоммитьте и отправьте изменения:
+4. Закоммитьте и отправьте изменения:
    ```bash
-   git add manifest.json package.json versions.json
+   git add manifest.json package.json versions.json CHANGELOG.md
    git commit -m "chore: release X.Y.Z"
    git push
    ```
-4. Создайте и отправьте тег (числовой, без префикса `v`):
+5. Создайте и отправьте тег (числовой, без префикса `v`):
    ```bash
    git tag X.Y.Z
    git push origin X.Y.Z
@@ -29,7 +33,8 @@
 - **GitLab** job `mirror_github` (`.gitlab-ci.yml`) пушит ветку `main` и теги в
   GitHub-зеркало `RUV64/vl-markdown`.
 - **GitHub Actions** workflow `Release` (`release.yml`) собирает плагин, проверяет,
-  что версия в `manifest.json` совпадает с тегом, и прикрепляет к GitHub Release:
+  что версия в `manifest.json` совпадает с тегом, генерирует тело релиза из
+  `CHANGELOG.md` (`pnpm run release:notes`) и прикрепляет к GitHub Release:
   - `release/vl-markdown/main.js`
   - `release/vl-markdown/manifest.json`
   - `release/vl-markdown/styles.css`
@@ -41,5 +46,6 @@
 
 - `pnpm run build` формирует `release/vl-markdown/` (`main.js`, `manifest.json`,
   `styles.css`, `versions.json`).
+- `pnpm run release:notes` формирует `release/notes.md` — тело релиза из CHANGELOG.
 - Каталог Obsidian доставляет только `main.js`, `manifest.json` и (опционально)
   `styles.css`; `versions.json` едет в репозиторий, но не в релиз.

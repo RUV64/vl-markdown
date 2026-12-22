@@ -21,13 +21,35 @@ export function escapeHtml(s: string): string {
   );
 }
 
+/**
+ * Фабрика узлов вместо прямого `document.createElement`. Код рендера не зависит
+ * от Obsidian API (его гоняют и unit-тесты на linkedom), поэтому здесь — та же
+ * схема, что у хелперов Obsidian `createEl`/`createDiv`/`createSpan`: приёмник —
+ * конкретный документ (важно для popout-окон), приёмка — `Document`.
+ */
+export function createEl<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
+  tag: K
+): HTMLElementTagNameMap[K] {
+  return doc.createElement(tag);
+}
+
+export function createDiv(doc: Document): HTMLDivElement {
+  return createEl(doc, "div");
+}
+
+export function createSpan(doc: Document): HTMLSpanElement {
+  return createEl(doc, "span");
+}
+
+/** Элемент с атрибутами/текстом (тег — произвольная строка). */
 export function makeEl(
   doc: Document,
   tag: string,
   attrs: Record<string, string> = {},
   text?: string
 ): HTMLElement {
-  const el = doc.createElement(tag);
+  const el = createEl(doc, tag as keyof HTMLElementTagNameMap) as HTMLElement;
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "class") el.className = v;
     else el.setAttribute(k, v);

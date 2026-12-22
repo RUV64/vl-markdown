@@ -55,7 +55,7 @@ import {
   type LabelInfo,
   type LabelMap,
 } from "./render/xref";
-import { eachTextNode, htmlFragment, makeEl, queryAll } from "./util";
+import { createDiv, eachTextNode, htmlFragment, makeEl, queryAll } from "./util";
 import { findBlockByRef, looksUnresolved, parseBlockEmbedTarget } from "./render/embeds";
 import { logStep } from "./debug";
 import { loadSnippets, readBib, readEmbed, readNote } from "./vault";
@@ -152,7 +152,7 @@ function applyMmdTables(el: HTMLElement, ctx: MarkdownPostProcessorContext, md: 
 
     const html = renderMmdTable(r.lines, { inline: (t) => renderInline(md, t) });
     if (!html) continue;
-    const holder = doc.createElement("div");
+    const holder = createDiv(doc);
     holder.appendChild(htmlFragment(doc, html));
     const newTable = holder.firstElementChild;
     if (!newTable) continue;
@@ -199,7 +199,7 @@ function replaceUnrenderedTable(
   if (!target) return;
   const html = renderMmdTable(r.lines, { inline: (t) => renderInline(md, t) });
   if (!html) return;
-  const holder = doc.createElement("div");
+  const holder = createDiv(doc);
   holder.appendChild(htmlFragment(doc, html));
   const table = holder.firstElementChild;
   if (!table) return;
@@ -256,7 +256,7 @@ function applyGridTables(el: HTMLElement, ctx: MarkdownPostProcessorContext, md:
       return t.includes(marker) && t.includes("|");
     });
     if (!target) continue;
-    const holder = doc.createElement("div");
+    const holder = createDiv(doc);
     holder.appendChild(htmlFragment(doc, b.html));
     const tbl = holder.firstElementChild;
     if (tbl) target.replaceWith(tbl);
@@ -303,7 +303,7 @@ async function applyBlockEmbeds(
     const child = new MarkdownRenderChild(node);
     ctx.addChild(child);
     node.classList.remove("is-unresolved");
-    const holder = node.ownerDocument.createElement("div");
+    const holder = createDiv(node.ownerDocument);
     holder.className = "vl-block-embed";
     node.replaceChildren(holder);
     await MarkdownRenderer.render(app, block, holder, dest.path, child);
@@ -347,7 +347,7 @@ async function applyFencedDirectives(
     const meta = fenceArgs[idx]?.name === name ? fenceArgs[idx++] : { name, arg: "" };
     const { options, body } = parseDirectiveOptions(raw);
 
-    const holder = doc.createElement("div");
+    const holder = createDiv(doc);
     pre.replaceWith(holder);
     // Компонент-владелец на каждый блок: не используем сам плагин (иначе утечки).
     const child = new MarkdownRenderChild(holder);

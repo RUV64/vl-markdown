@@ -69,7 +69,7 @@
 }
 .vl-xref-missing {
   color: var(--text-error);
-  text-decoration: underline dotted;
+  border-bottom: 1px dotted currentColor;
 }
 .vl-label {
   /* скрытая якорная метка */
@@ -79,8 +79,9 @@
 .vl-index-list {
   list-style: none;
   padding-left: 0;
-  columns: 2;
-  column-gap: 2em;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2em;
 }
 .vl-index-term {
   font-weight: 600;
@@ -263,8 +264,7 @@
 /* Live preview: слабая разметка VL-синтаксиса вне курсора. */
 .vl-cm-attr,
 .vl-cm-fence {
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
+  border-bottom: 1px dotted currentColor;
   opacity: 0.55;
 }
 
