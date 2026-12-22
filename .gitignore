@@ -1,6 +1,101 @@
+# Obsidian
+.obsidian/
+docs/.obsidian/
+# Системные файлы
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+.trash/
+
+# Node / JavaScript
 node_modules/
-release/
-.tmp/
-main.js
-main.js.map
-*.js.map
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.nyc_output/
+
+# python
+.Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Mermaid validator render artifacts
+*.rendered-*.svg
+
+# Package artifacts
+*.zip
+*.so
+build/
+dist/
+DIST/
+
+*.build/
+*.onefile-build/
+*.egg-info/
+*.egg
+.installed.cfg
+.env
+env/
+.envrc
+htmlcov/
+.coverage
+.coverage.*
+*.lcov
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+*.pyc
+.prospector_cache/
+.mypy_cache/
+.ruff_cache/
+coverage.xml
+
+# ИИ
+.agents/
+.claude/
+.smart-env/
+longform/
+copilot/
+.opencode/
+
+# Eval workspace
+*-workspace/
+evals-workspace/
+
+# Benchmark outputs
+benchmark.html
+benchmark.md
+
+# Smoke suite artifacts (scripts/smoke_full.py)
+docs/out/smoke/
+
+# Secrets baseline temp (CI artifact)
+.secrets.baseline.tmp
+
+# Deepwork sessions (local progress files)
+.slim/deepwork/
+
+# doxygen output
+/docs/doxygen/
+
+# sphinx output and generated API reference (docs/docgen/sphinx)
+/docs/docgen/sphinx/_build/
+/docs/docgen/sphinx/api/
+/docs/docgen/sphinx/autoapi/
+
+# Промежуточный JSON справочника констант (scripts/extract_constants.py)
+scripts/constants.json
+
+# docs/docgen — артефакты сборки API-справочника (три системы документирования)
+/docs/docgen/mkdocs/_build/
+/docs/docgen/mkdocs/site/
+/docs/docgen/jupyter-book/book/_build/
+/docs/docgen/doxygen/_build/
+
+# pylock для AppImage (генерируется при сборке)
+/pylock.toml
