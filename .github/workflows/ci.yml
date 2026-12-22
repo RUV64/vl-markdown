@@ -30,14 +30,15 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      # Стенды читают release/vl-markdown/main.js, поэтому сборка — до них.
+      - name: Build
+        run: pnpm run build
+
       - name: Smoke test (reading view)
         run: pnpm run smoke:reading
 
       - name: Smoke test (element root)
         run: pnpm run smoke:reading:element
-
-      - name: Build
-        run: pnpm run build
 
       - name: Validate submission prerequisites
         run: pnpm run submission:check

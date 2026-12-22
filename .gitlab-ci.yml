@@ -36,6 +36,10 @@ ci:
     - 'pnpm test'
     - 'echo "--- Build ---"'
     - 'pnpm run build'
+    - 'echo "--- Smoke test (reading view) ---"'
+    - 'pnpm run smoke:reading'
+    - 'echo "--- Smoke test (element root) ---"'
+    - 'pnpm run smoke:reading:element'
     - 'echo "--- Validate submission prerequisites ---"'
     - 'pnpm run submission:check'
   rules:
