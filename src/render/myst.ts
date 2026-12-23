@@ -6,6 +6,7 @@
  */
 
 import { constructLabel } from "./labels";
+import { codeLineMask } from "./code-regions";
 
 /** Имена-«выноски» → тип Obsidian-callout (`> [!type]`). */
 export const ADMONITIONS: Record<string, string> = {
@@ -392,16 +393,50 @@ export function collectIndexTerms(noteText: string): Array<{ term: string; displ
 
 /* ─────────────────────────── сниппеты {{ snippet("…") }} ─────────────────────────── */
 
-const SNIPPET_RE =
-  /<!--\s*vaultline:snippet\s+([A-Za-z0-9_.:-]+)\s*-->([\s\S]*?)<!--\s*\/vaultline:snippet\s*-->/g;
+const SNIPPET_OPEN_RE = /<!--\s*vaultline:snippet\s+([A-Za-z0-9_.:-]+)\s*-->/;
+const SNIPPET_CLOSE_RE = /<!--\s*\/vaultline:snippet\s*-->/;
 
-/** Тела сниппетов `<!-- vaultline:snippet name -->…<!-- /vaultline:snippet -->`. */
+/**
+ * Тела сниппетов `<!-- vaultline:snippet name -->…<!-- /vaultline:snippet -->`.
+ *
+ * Маркеры **внутри блоков кода** игнорируются: там это пример разметки, а не
+ * определение (иначе документация сниппета перекрывает настоящий).
+ */
 export function parseSnippets(text: string): Map<string, string> {
   const out = new Map<string, string>();
-  let m: RegExpExecArray | null;
-  SNIPPET_RE.lastIndex = 0;
-  while ((m = SNIPPET_RE.exec(text))) {
-    if (!out.has(m[1])) out.set(m[1], m[2].trim());
+  const lines = text.split(/\r?\n/);
+  const mask = codeLineMask(text);
+  let name: string | null = null;
+  let body: string[] = [];
+  const close = (): void => {
+    if (name && !out.has(name)) out.set(name, body.join("\n").trim());
+    name = null;
+    body = [];
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (name === null) {
+      if (mask[i]) continue; // маркер в код-блоке — пример, не определение
+      const m = SNIPPET_OPEN_RE.exec(line);
+      if (!m) continue;
+      name = m[1];
+      body = [];
+      const rest = line.slice(m.index + m[0].length);
+      const c = SNIPPET_CLOSE_RE.exec(rest);
+      if (c) {
+        if (rest.slice(0, c.index).trim()) body.push(rest.slice(0, c.index));
+        close();
+      }
+      continue;
+    }
+    const c = SNIPPET_CLOSE_RE.exec(line);
+    if (c) {
+      if (line.slice(0, c.index).trim()) body.push(line.slice(0, c.index));
+      close();
+      continue;
+    }
+    body.push(line);
   }
   return out;
 }

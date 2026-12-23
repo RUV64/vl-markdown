@@ -80,15 +80,21 @@ function applyImageAttrs(img: Element, attrs: ImageAttributes): void {
   if (attrs.align === "left" || attrs.align === "right") img.classList.add(`vl-float-${attrs.align}`);
 }
 
-/** Текстовый узел сразу после картинки (или после ссылки-обёртки `<a>`). */
+/** Текстовый узел сразу после картинки (или после её инлайн-обёртки). */
 function attrTextNodeAfter(img: Element): Node | null {
-  const next = img.nextSibling;
-  if (next && next.nodeType === 3) return next;
+  // Obsidian может обернуть картинку в `<a>`/`<span>` (ссылка/эмбед) — тогда
+  // `{…}` стоит после обёртки, а не после самого `<img>`.
+  let host: Node = img;
   const parent = img.parentElement;
-  if (parent && parent.tagName === "A") {
-    const after = parent.nextSibling;
-    if (after && after.nodeType === 3) return after;
+  if (
+    parent &&
+    (parent.tagName === "A" || parent.tagName === "SPAN") &&
+    parent.childNodes.length === 1
+  ) {
+    host = parent;
   }
+  const next = host.nextSibling;
+  if (next && next.nodeType === 3) return next;
   return null;
 }
 

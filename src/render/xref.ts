@@ -79,8 +79,9 @@ const DIR_KIND: Record<string, string> = {
   "list-table": "tbl",
   "code-block": "lst",
   code: "lst",
+  sourcecode: "lst",
 };
-const DIR_OPEN_RE = /^\s*(?:`{3,}|~{3,})\{(figure|image|table|list-table|code-block|code)\}(?:[ \t]|$)/;
+const DIR_OPEN_RE = /^\s*(?:`{3,}|~{3,})\{(figure|image|table|list-table|code-block|code|sourcecode)\}(?:[ \t]|$)/;
 const FENCE_CLOSE_RE = /^\s*(?:`{3,}|~{3,})\s*$/;
 
 /**

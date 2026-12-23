@@ -54,3 +54,11 @@ test("заголовок: {#раздел} кириллицей → id, атри�
   assert.equal(h.id, "раздел");
   assert.equal(h.textContent.trim(), "Раздел");
 });
+
+test("заголовок с чужим id: slug сохраняется, наш якорь — отдельно", () => {
+  const d = doc('<h2 id="раздел-с-кириллическим-якорем">Раздел {#раздел-якорь}</h2>');
+  applyInlineAttributes(d.body);
+  const h = d.querySelector("h2")!;
+  assert.equal(h.id, "раздел-с-кириллическим-якорем"); // slug Obsidian цел
+  assert.ok(h.querySelector("span.vl-label#раздел-якорь")); // наш якорь рядом
+});

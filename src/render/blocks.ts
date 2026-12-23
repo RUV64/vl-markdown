@@ -152,7 +152,11 @@ export function applyFencedDivs(root: ParentNode): void {
 export function applyMultiColumnCallouts(root: ParentNode): void {
   const doc = (root as Element).ownerDocument ?? (root as Document);
   for (const callout of queryAll(root, '.callout[data-callout="multi-column"]')) {
-    const nested = Array.from(callout.querySelectorAll(".callout"));
+    // Только вложенные первого уровня: выноска внутри колонки — часть колонки,
+    // а не отдельная колонка.
+    const nested = Array.from(callout.querySelectorAll(".callout")).filter(
+      (c) => c.parentElement?.closest(".callout") === callout
+    );
     if (nested.length === 0) continue;
     const grid = createDiv(doc);
     grid.className = "vl-grid";
@@ -178,18 +182,27 @@ export function restoreCodeBlocks(
   lineStart: number,
   lineEnd: number
 ): number {
-  const inSection = fences.filter((f) => f.endLine >= lineStart && f.startLine <= lineEnd);
+  const inSection = fences.filter(
+    (f) => f.endLine >= lineStart && f.startLine <= lineEnd && f.content.includes("%%")
+  );
   if (!inSection.length) return 0;
-  const pres = queryAll(root, "pre");
+  const pres = queryAll<HTMLElement>(root, "pre").filter((pre) => pre.querySelector("code"));
+  // Obsidian вырезает строки с `%%` — сравниваем содержимое без таких строк,
+  // а не по индексу: если в секции окажется «лишний» `<pre>`, индексы разъедутся.
+  const strip = (s: string): string =>
+    s.split("\n").filter((l) => !l.includes("%%")).join("\n").trim();
+  const used = new Set<HTMLElement>();
   let restored = 0;
-  inSection.forEach((fence, idx) => {
-    const pre = pres[idx];
-    if (!pre || !fence.content.includes("%%")) return;
-    const code = pre.querySelector("code");
-    if (!code) return;
-    if ((code.textContent ?? "") === fence.content) return; // ничего не потеряно
+  for (const fence of inSection) {
+    const pre =
+      pres.find((p) => !used.has(p) && strip(p.querySelector("code")!.textContent ?? "") === strip(fence.content)) ??
+      pres.find((p) => !used.has(p));
+    if (!pre) continue;
+    used.add(pre);
+    const code = pre.querySelector("code")!;
+    if ((code.textContent ?? "") === fence.content) continue; // ничего не потеряно
     code.textContent = fence.content;
     restored++;
-  });
+  }
   return restored;
 }

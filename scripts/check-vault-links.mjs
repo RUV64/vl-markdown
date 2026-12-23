@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const PLUGIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const vaultRoot = path.resolve(process.argv[2] ?? path.join(PLUGIN_DIR, "docs"));
+const vaultRoot = path.resolve(process.argv[2] ?? path.join(PLUGIN_DIR, "docs", "etc"));
 const notesDir = process.argv[3] ?? "test-vault";
 const root = path.join(vaultRoot, notesDir);
 

@@ -64,7 +64,7 @@ function applyFilter(value: string, filter: string): string {
   }
 }
 
-const SNIPPET_CALL_RE = /\{\{\s*snippet\(\s*["']([A-Za-z0-9_.:-]+)["']\s*\)\s*\}\}/g;
+const SNIPPET_CALL_RE = /\{\{\s*snippet\(\s*["'“”«»]([A-Za-z0-9_.:-]+)["'“”«»]\s*\)\s*\}\}/g;
 const SUBST_RE = /\{\{\s*([\p{L}\p{N}_.-]+)(?:\s*\|\s*([\w.-]+))?\s*\}\}/gu;
 
 /** `key=value` построчно (настройка «defines», как `-oo define=…` в VaultLine). */

@@ -13,11 +13,7 @@ import {
   applyPageBreaks,
   restoreCodeBlocks,
 } from "./render/blocks";
-import {
-  collectCitedKeys,
-  type CiteState,
-  citationNode,
-} from "./render/citations";
+import { type CiteState, citationNode } from "./render/citations";
 import { applyChips } from "./render/chips";
 import {
   applyDefinitionLists,
@@ -30,6 +26,7 @@ import { parseCodeFences } from "./render/code-regions";
 import { applyFencesToSection, parseFenceBlocks, type FenceBlock } from "./render/fences";
 import { applyDataUriImages, applyImageAttributes, applyImageCaptions } from "./render/images";
 import { parseDirectiveOptions } from "./render/myst";
+import { buildNoteIndex } from "./render/note-index";
 import { docNode, termNode } from "./render/refs";
 import { findGridBlocks } from "./render/grid-table";
 import { indexTermNode } from "./render/index-term";
@@ -49,17 +46,16 @@ import { applyRoles, CITE_ROLE_NAMES, REF_ROLE_NAMES, type RoleRenderer } from "
 import { parseDefines, resolveSubstitutions } from "./render/subst";
 import {
   applyXrefs,
-  collectLabels,
   resolveLabelKind,
   unwrapBracketTags,
   xrefText,
   type LabelInfo,
   type LabelMap,
 } from "./render/xref";
-import { createDiv, eachTextNode, htmlFragment, makeEl, queryAll } from "./util";
+import { createDiv, eachTextNode, htmlFragment, makeEl, mergeTextNodes, ownerDoc, queryAll, replaceTextWithHtml } from "./util";
 import { findBlockByRef, looksUnresolved, parseBlockEmbedTarget } from "./render/embeds";
 import { logStep } from "./debug";
-import { loadSnippets, readBib, readEmbed, readNote } from "./vault";
+import { loadSnippets, readBib, readEmbed, readNote, readNoteIndex } from "./vault";
 
 const norm = (s: string | null | undefined): string => (s ?? "").replace(/\s+/g, " ").trim();
 
@@ -219,6 +215,13 @@ function fixInternalAnchors(el: HTMLElement): void {
     if (a.closest(".vl-toc")) continue;
     const target = (a.getAttribute("data-href") ?? a.getAttribute("href") ?? "").trim();
     if (!target.startsWith("#")) continue;
+    // Родные ссылки Obsidian на заголовок (`[[#Заголовок]]`) не трогаем: их
+    // обрабатывает сам Obsidian, иначе мы ломаем переход (data-href удаляется,
+    // а наш поиск по `id` ищет slug, а не текст). Берём только блочные ссылки
+    // (`[[#^id]]`) и наши (`vl-xref`/`vl-index-ref`).
+    const isBlockRef = target.startsWith("#^");
+    const isOurs = a.classList.contains("vl-xref") || a.classList.contains("vl-index-ref");
+    if (!isBlockRef && !isOurs && a.hasAttribute("data-href")) continue;
     // `[[#^блок-id]]` — ссылка на блок: якорь без ведущего «^».
     const id = target.slice(1).replace(/^\^/, "");
     if (!id) continue;
@@ -239,6 +242,9 @@ function fixInternalAnchors(el: HTMLElement): void {
       }
       if (!found) return;
       ev.preventDefault();
+      // Obsidian вешает свой обработчик кликов на контейнер превью: без
+      // `stopPropagation` он перехватывает клик и прокрутка к якорю не срабатывает.
+      ev.stopPropagation();
       found.scrollIntoView({ block: "start", behavior: "smooth" });
     });
   }
@@ -375,8 +381,13 @@ async function applyFencedDirectives(
 async function applySubstitutions(
   el: HTMLElement,
   app: App,
-  env: Record<string, unknown>
+  env: Record<string, unknown>,
+  md: MarkdownIt
 ): Promise<void> {
+  // Obsidian (и linkedom в стенде) дробят текст на узлы — в т.ч. по кавычкам
+  // (`{{ snippet("x") }}` → `{{ snippet(` + `"x"` + `) }}`). Склеиваем, иначе
+  // конструкция не распознаётся.
+  mergeTextNodes(el);
   const text = el.textContent ?? "";
   const snippets = text.includes("snippet(") ? await loadSnippets(app) : null;
   const opts = snippets ? { snippet: (name: string) => snippets.get(name) ?? null } : {};
@@ -384,7 +395,9 @@ async function applySubstitutions(
     const data = node.nodeValue ?? "";
     if (!data.includes("{{")) return;
     const out = resolveSubstitutions(data, env, opts);
-    if (out !== data) node.nodeValue = out;
+    if (out === data) return;
+    // Значение вставляется «сыро»: markdown в нём рендерится (канон §12.5).
+    replaceTextWithHtml(ownerDoc(el), node, renderInline(md, out));
   });
 }
 
@@ -430,9 +443,13 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     });
 
     const noteText = ctx.sourcePath ? await readNote(app, ctx.sourcePath).catch(() => "") : "";
-    const labels: LabelMap = s.enableXrefs ? collectLabels(noteText) : new Map<string, LabelInfo>();
+    // Метки и ключи цитат — из кэша на путь (P2): не пересчитываем на каждую секцию.
+    const index = ctx.sourcePath
+      ? await readNoteIndex(app, ctx.sourcePath)
+      : buildNoteIndex(noteText);
+    const labels: LabelMap = s.enableXrefs ? index.labels : new Map<string, LabelInfo>();
     const env = buildEnv(app, ctx.sourcePath, plugin);
-    const citedKeys = collectCitedKeys(noteText);
+    const citedKeys = index.citedKeys;
     let citeState: CiteState | null = null;
     if (s.enableCitations) {
       const entries = await readBib(app, s.bibPath, ctx.sourcePath).catch(() => new Map());
@@ -498,13 +515,20 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     await step("attributes", () => applyInlineAttributes(el));
 
     const cs = citeState;
-    const citeHandler: RoleRenderer | undefined = cs
+    // Без библиографии `{cite}` всё равно рендерим нейтральным маркером (как в
+    // Live), иначе Preview показывает сырой `{cite}`…`` — расхождение режимов.
+    const citeHandler: RoleRenderer = cs
       ? (t, d) => {
           const m = /^(.*?)\s*<([^<>]+)>\s*$/.exec(t);
           const key = (m ? m[2].trim() : t).split(",")[0].trim();
           return citationNode(key, cs, d);
         }
-      : undefined;
+      : (t, d) => {
+          const m = /^(.*?)\s*<([^<>]+)>\s*$/.exec(t);
+          const display = (m ? m[1].trim() || m[2].trim() : t).trim();
+          const value = (m ? m[2].trim() : t).trim();
+          return makeEl(d, "cite", { class: "vl-cite", "data-cite-key": value }, display);
+        };
 
     const roles: Record<string, RoleRenderer> = {};
     for (const name of REF_ROLE_NAMES) {
@@ -515,7 +539,7 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     roles.term = (t, d) => termNode(t, d);
     roles.doc = (t, d) => docNode(t, d);
     if (s.enableIndex) roles.index = (t, d) => indexTermNode(t, d);
-    if (citeHandler) for (const name of CITE_ROLE_NAMES) roles[name] = citeHandler;
+    for (const name of CITE_ROLE_NAMES) roles[name] = citeHandler;
     for (const name of SIMPLE_ROLE_NAMES) {
       roles[name] = (t, d) => htmlFragment(d, simpleRoleHtml(name, t) ?? "");
     }
@@ -562,7 +586,7 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
       });
     }
     if (s.enableXrefs) await step("anchors", () => fixInternalAnchors(el));
-    await step("substitutions", () => applySubstitutions(el, app, env));
+    await step("substitutions", () => applySubstitutions(el, app, env, md));
     if (s.enableChips) {
       await step("chips", () => {
         applyChips(el);
@@ -588,7 +612,7 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
           unwrapBracketTags(el);
           applyXrefs(el, labels);
         }
-        await applySubstitutions(el, app, env);
+        await applySubstitutions(el, app, env, md);
         if (s.enableChips) applyChips(el);
         if (s.enableXrefs) fixInternalAnchors(el);
       });

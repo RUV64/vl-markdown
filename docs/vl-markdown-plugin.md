@@ -1,8 +1,8 @@
 # Плагин Obsidian `vl-markdown` — реализация VL Markdown Pure
 
 > Живые документы: база знаний `obsidian-plugins/obsidian-vl-markdown/KNOWLEDGE.md`,
-> план следующего этапа `docs/vl-markdown-plugin-plan.md`,
-> обзор кода и история R0–R6 `docs/vl-markdown-plugin-review.md`.
+> план следующего этапа `docs/etc/vl-markdown-plugin-plan.md`,
+> обзор кода и история R0–R6 `docs/etc/vl-markdown-plugin-review.md`.
 
 > Краткая база знаний (структура, команды, решения, TODO):
 > `obsidian-plugins/obsidian-vl-markdown/KNOWLEDGE.md`.
@@ -386,7 +386,7 @@ DEFAULTS = {
   div, списка определений и алиаса `{.page-break}`; маскирование блоков кода
   (`render/code-regions.ts`); `render/labels.ts` (подписи);
   `deflist.ts::parseDefListRanges`; `mmd-table.ts::tableCaption`; бандл —
-  `charset: utf8`. Проверочный vault — `docs/test-vault/`.
+  `charset: utf8`. Проверочный vault — `docs/etc/test-vault/`.
 - **Волна 6 (канон `e90bcba`)**: обтекание и вынос на поля:
   - атрибуты строчных картинок (`attrs_inline`, Pure §6) — `applyImageAttributes`
     / `parseImageAttributes` (`render/images.ts`): `.class`, `#id`, `width`/

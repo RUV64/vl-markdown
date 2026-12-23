@@ -189,7 +189,16 @@ export function renderFenceNode(doc: Document, node: FenceNode, md: MarkdownIt):
       const html = renderFragment(md, child.lines.join("\n"));
       const holder = createDiv(doc);
       holder.appendChild(htmlFragment(doc, html));
-      while (holder.firstChild) div.appendChild(holder.firstChild);
+      // Пустые текстовые узлы (хвостовые `\n` от markdown-it) не переносим —
+      // иначе внутри контейнера появляется «лишняя строка».
+      while (holder.firstChild) {
+        const n = holder.firstChild;
+        if (n.nodeType === 3 && !(n.nodeValue ?? "").trim()) {
+          n.remove();
+          continue;
+        }
+        div.appendChild(n);
+      }
     } else {
       for (const n of renderFenceNode(doc, child, md)) div.appendChild(n);
     }

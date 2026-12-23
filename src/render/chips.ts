@@ -24,6 +24,7 @@ const PLACEHOLDER_ALIAS_RE = /\{(page|pages|title|chapter|section|date|time|name
 export function applyChips(root: ParentNode): void {
   const doc = ownerDoc(root);
   eachTextNode(root, (node) => {
+    if (node.parentElement?.closest(".vl-chip")) return; // уже чип — не оборачиваем повторно
     const original = node.nodeValue ?? "";
     if (!original.includes("{")) return;
     const chip = (body: string) => `<span class="vl-chip" title="build-time">{{\u00a0${body}\u00a0}}</span>`;

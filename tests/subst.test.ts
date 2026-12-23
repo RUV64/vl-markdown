@@ -47,6 +47,12 @@ test("resolveSubstitutions: сниппет через источник", () => {
   );
 });
 
+test("resolveSubstitutions: сниппет в «умных» кавычках (smart quotes Obsidian)", () => {
+  const snippet = (name: string) => (name === "greeting" ? "Привет!" : null);
+  assert.equal(resolveSubstitutions("{{ snippet(“greeting”) }}", {}, { snippet }), "Привет!");
+  assert.equal(resolveSubstitutions("{{ snippet(«greeting») }}", {}, { snippet }), "Привет!");
+});
+
 test("parseDefines: key=value построчно, комментарии игнорируются", () => {
   assert.deepEqual(parseDefines("product=vaultline\n# note\nedition = pro\nbad line"), {
     product: "vaultline",

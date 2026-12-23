@@ -36,7 +36,7 @@ const arg = (name, fallback) => {
 	return hit ? hit.slice(name.length + 3) : fallback;
 };
 
-const vaultRoot = path.resolve(arg("vault", path.join(PLUGIN_DIR, "docs")));
+const vaultRoot = path.resolve(arg("vault", path.join(PLUGIN_DIR, "docs", "etc")));
 const notesDir = arg("notes", "test-vault");
 const bundlePath = path.resolve(arg("bundle", path.join(PLUGIN_DIR, "release/vl-markdown/main.js")));
 const showRe = arg("show", "") ? new RegExp(arg("show", "")) : null;
@@ -75,6 +75,7 @@ const EXPECT = {
 const obsidian = require_("./stubs/obsidian.cjs");
 const cmState = require_("./stubs/codemirror-state.cjs");
 const cmView = require_("./stubs/codemirror-view.cjs");
+const cmLanguage = require_("./stubs/codemirror-language.cjs");
 
 const Module = require_("node:module");
 const origLoad = Module._load;
@@ -82,6 +83,7 @@ Module._load = function (request, ...rest) {
 	if (request === "obsidian") return obsidian;
 	if (request === "@codemirror/state") return cmState;
 	if (request === "@codemirror/view") return cmView;
+	if (request === "@codemirror/language") return cmLanguage;
 	return origLoad.call(this, request, ...rest);
 };
 
@@ -154,7 +156,7 @@ const app = {
 			return hit ? asFile(hit) : null;
 		},
 	},
-	workspace: { getActiveViewOfType: () => null },
+	workspace: { getActiveViewOfType: () => null, iterateAllLeaves: () => {} },
 };
 
 /* ─────────────── секционирование (как делает Obsidian) ─────────────── */

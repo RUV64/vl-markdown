@@ -28,6 +28,8 @@ export interface MarkdownVLSettings {
   enableMath: boolean;
   /** Live preview (CodeMirror). */
   enableLivePreview: boolean;
+  /** Отладка: обвести все VL-узлы пунктирной рамкой. */
+  debugOutlines: boolean;
   /** Путь к .bib в vault (для `{cite}`/`{bibliography}`). */
   bibPath: string;
   /** Стиль цитирования: `numeric` | `author-date`. */
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: MarkdownVLSettings = {
   enableDirectives: true,
   enableMath: true,
   enableLivePreview: true,
+  debugOutlines: false,
   bibPath: "",
   cslStyle: "numeric",
   defines: "",
@@ -87,6 +90,7 @@ const SETTINGS: SettingSpec[] = [
   { key: "enableDirectives", kind: "toggle", label: "MyST-директивы", desc: "```{note}```, ```{figure}```, ```{table}```, ```{glossary}```, ```{only}```/```{if}``` и др." },
   { key: "enableMath", kind: "toggle", label: "Формулы", desc: "```math и блочные формулы с меткой $$…$$ {#eq:…}." },
   { key: "enableLivePreview", kind: "toggle", label: "Live preview", desc: "Виджет «///» и подсветка ::: / {{ }} в редакторе." },
+  { key: "debugOutlines", kind: "toggle", label: "Показывать рамки VL-узлов", desc: "Отладка: обвести все элементы плагина пунктиром." },
   {
     key: "bibPath",
     kind: "text",

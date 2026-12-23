@@ -35,7 +35,9 @@ export function applyInlineAttributes(root: ParentNode): void {
 
     // `{#id}` без двоеточия (метки `{#kind:label}` обрабатывает xref.ts).
     html = html.replace(/\{#([\p{L}\p{N}_-]+)[^}:]*\}/gu, (_m, id: string) => {
-      if (heading) {
+      // У заголовка может уже быть id (slug Obsidian) — не перезаписываем его,
+      // иначе ломается переход `[[Заметка#Заголовок]]`; вешаем свой якорь рядом.
+      if (heading && !heading.id) {
         headingId = id;
         return "";
       }

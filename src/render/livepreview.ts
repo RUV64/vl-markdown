@@ -28,6 +28,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
+import { foldService } from "@codemirror/language";
 import {
   Component,
   MarkdownRenderer,
@@ -45,18 +46,19 @@ import { applyChips } from "./chips";
 import type { ColumnBlock } from "./columns";
 import type { DefListRange } from "./deflist";
 import { renderDirective, type DirectiveContext, type DirectiveRequest } from "./directives";
-import { renderFenceNode, type FenceBlock } from "./fences";
-import { resolveDataUriInline } from "./images";
+import { applyFencesToSection, parseFenceBlocks, renderFenceNode, type FenceBlock } from "./fences";
+import { parseImageAttributes, resolveDataUriInline } from "./images";
 import { indexSlug } from "./index-term";
 import { inlineCodeRanges } from "./code-regions";
 import { constructLabel } from "./labels";
 import { planLiveBlocks, type LiveBlockPlan } from "./liveplan";
 import { renderMmdTable, tableCaption } from "./mmd-table";
-import { collectIndexTerms } from "./myst";
+import { collectIndexTerms, resolveConditional } from "./myst";
 import { createVLMarkdown, renderInline } from "./pipeline";
-import { simpleRoleHtml, SIMPLE_ROLE_NAMES } from "./inline-roles";
-import { applyRoles, CITE_ROLE_NAMES, CONTEXT_ROLE_NAMES, REF_ROLE_NAMES } from "./roles";
-import { parseDefines } from "./subst";
+import { simpleRoleHtml } from "./inline-roles";
+import { roleMatches, xrefMatches } from "./live-inline";
+import { applyRoles, CITE_ROLE_NAMES, REF_ROLE_NAMES } from "./roles";
+import { parseDefines, resolveSubstitutions } from "./subst";
 import {
   applyXrefs,
   collectLabels,
@@ -72,24 +74,16 @@ const CHIP_RE = /\{\{[^{}]*\}\}/g;
 /** Алиас `{page}`/`{title}`/… (VL §12.2) — тоже чип в Live Edit. */
 const CHIP_ALIAS_RE = /\{(?:page|pages|title|chapter|section|date|time|name)\}/g;
 const ATTR_RE = /\{[#.][^}]*\}|\{-\}/g;
+/** Опции директив `:key: value` (внутри ```{figure}```/`{code-cell}` и т. п.). */
+const OPT_RE = /^\s*(:[\w-]+:)/;
 const BLOCKREF_RE = /\s\^[\p{L}\p{N}][\p{L}\p{N}-]*\s*$/u;
 const FENCE_RE = /^(:{3,})(\s.*)?$/;
 const CODE_FENCE_RE = /^\s*(`{3,}|~{3,})/;
-// Пробелы вокруг метки допускаются (`[#fig: label]`).
-const XREF_RE = /\[#\s*([^\]]+?)\s*\]/g;
+// Пробелы вокруг метки допускаются (`[#fig: label]`) — см. `live-inline.ts`.
 /** `![alt](data:image/…![[file]]…)` — Obsidian рисует такую картинку «битой». */
 const DATA_URI_RE = /!\[([^\]]*)\]\((data:image\/[^)\n]+)\)/g;
-/** Все известные роли; длинные имена — раньше коротких (`cite:p` до `cite`). */
-const ROLE_NAME_ALT = [
-  ...REF_ROLE_NAMES,
-  ...CITE_ROLE_NAMES,
-  ...CONTEXT_ROLE_NAMES,
-  ...SIMPLE_ROLE_NAMES,
-]
-  .sort((a, b) => b.length - a.length)
-  .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-  .join("|");
-const ROLE_RE = new RegExp("\\{(" + ROLE_NAME_ALT + ")\\}`([^`\\n]+)`", "g");
+/** `![alt](url){attrs}` — картинка с alt-подписью и атрибутами (`attrs_inline`). */
+const IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)(\{[^}]*\})?/g;
 
 /** Общий контекст live-preview (не зависит от конкретного виджета). */
 interface LiveBase {
@@ -116,6 +110,8 @@ interface BlockOptions {
   signature: string;
   /** Блок «съедает» события: содержимое интерактивно, правка — по подписи. */
   interactive?: boolean;
+  /** Подсветить блок предупреждением (напр. ложное условие `{if}`/`{only}`). */
+  warn?: boolean;
   /** Наполняет контейнер; асинхронный вариант поддерживается. */
   fill: (content: HTMLElement, view: EditorView) => void | Promise<void>;
   /** Строка объявления метки по её имени — для перехода по ссылке в содержимом. */
@@ -132,7 +128,8 @@ class BlockWidget extends WidgetType {
     return (
       other.opts.from === this.opts.from &&
       other.opts.label === this.opts.label &&
-      other.opts.signature === this.opts.signature
+      other.opts.signature === this.opts.signature &&
+      other.opts.warn === this.opts.warn
     );
   }
 
@@ -140,6 +137,7 @@ class BlockWidget extends WidgetType {
     const doc = view.dom.ownerDocument;
     const wrapper = createDiv(doc);
     wrapper.className = "vl-block";
+    if (this.opts.warn) wrapper.classList.add("vl-block-warn");
 
     const edit = createEl(doc, "button");
     edit.type = "button";
@@ -278,6 +276,7 @@ async function fillCells(
   plugin: MarkdownVL,
   base: LiveBase,
   labels: LabelMap,
+  md: MarkdownIt,
   options: { unwrapParagraph?: boolean } = {}
 ): Promise<void> {
   const app = plugin.app;
@@ -290,11 +289,17 @@ async function fillCells(
     const holder = createSpan(placeholder.ownerDocument);
     placeholder.replaceWith(holder);
     if (!text.trim()) continue;
-    try {
-      await MarkdownRenderer.render(app, text, holder, base.sourcePath, component);
-    } catch {
-      holder.textContent = text;
-      continue;
+    if (/^\s*:{3,}/m.test(text)) {
+      // Вложенные `:::` Obsidian не разбирает — рендерим фенсы сами (как в секции).
+      const lines = text.split("\n");
+      applyFencesToSection(holder, { text, lineStart: 0, lineEnd: lines.length - 1 }, md, parseFenceBlocks);
+    } else {
+      try {
+        await MarkdownRenderer.render(app, text, holder, base.sourcePath, component);
+      } catch {
+        holder.textContent = text;
+        continue;
+      }
     }
     // Одиночный абзац внутри ячейки таблицы лишний — переносим его содержимое.
     const only = holder.children.length === 1 ? holder.firstElementChild : null;
@@ -313,7 +318,8 @@ function tableWidget(
   lines: string[],
   plugin: MarkdownVL,
   base: LiveBase,
-  labels: LabelMap
+  labels: LabelMap,
+  md: MarkdownIt
 ): BlockWidget {
   // Ячейки рисуем сами: Obsidian в своём виджете таблицы перекрывает наши
   // декорации, из-за чего VL-разметка внутри ячеек не отображалась.
@@ -335,7 +341,7 @@ function tableWidget(
     fill: (content) => {
       content.classList.add("vl-lp-table");
       content.appendChild(htmlFragment(content.ownerDocument, html));
-      return fillCells(content, cells, plugin, base, labels, { unwrapParagraph: true });
+      return fillCells(content, cells, plugin, base, labels, md, { unwrapParagraph: true });
     },
   });
 }
@@ -357,7 +363,8 @@ function columnsWidget(
   block: ColumnBlock,
   plugin: MarkdownVL,
   base: LiveBase,
-  labels: LabelMap
+  labels: LabelMap,
+  md: MarkdownIt
 ): BlockWidget {
   const cells = block.items.map((item) => item.markdown);
   return new BlockWidget({
@@ -382,7 +389,7 @@ function columnsWidget(
         grid.appendChild(cell);
       });
       content.appendChild(grid);
-      return fillCells(content, cells, plugin, base, labels);
+      return fillCells(content, cells, plugin, base, labels, md);
     },
   });
 }
@@ -432,9 +439,13 @@ function directiveWidget(
   from: number
 ): BlockWidget {
   let component: Component | null = null;
+  const conditional = req.name === "if" || req.name === "only";
+  const falseCond = conditional && !resolveConditional(req.name, req.arg, req.options, base.env);
+  const baseLabel = constructLabel("directive", { name: req.name, arg: req.arg });
   return new BlockWidget({
     from,
-    label: constructLabel("directive", { name: req.name, arg: req.arg }),
+    label: falseCond ? `${baseLabel} · условие ложно` : baseLabel,
+    warn: falseCond,
     signature: `directive:${JSON.stringify(req)}|${base.sourcePath}|${base.envKey}|${
       req.name === "index" ? base.termsKey : ""
     }`,
@@ -499,6 +510,63 @@ class DataUriImageWidget extends WidgetType {
 }
 
 /**
+ * Картинка `![alt](url){attrs}` в Live: Obsidian рисует её нативно — без подписи
+ * из alt и без атрибутов. Собираем `<figure>` сами (как в Preview).
+ */
+class ImageWidget extends WidgetType {
+  constructor(
+    private plugin: MarkdownVL,
+    private sourcePath: string,
+    private alt: string,
+    private url: string,
+    private attrText: string
+  ) {
+    super();
+  }
+  eq(other: ImageWidget): boolean {
+    return other.alt === this.alt && other.url === this.url && other.attrText === this.attrText;
+  }
+  private basename(): string {
+    return (this.url.split(/[?#]/)[0].split(/[\\/]/).pop() ?? "").trim();
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const doc = view.dom.ownerDocument;
+    const app = this.plugin.app;
+    const figure = createEl(doc, "figure");
+    figure.className = "vl-figure";
+    const img = createEl(doc, "img");
+    img.alt = this.alt;
+    const dest = app.metadataCache.getFirstLinkpathDest(this.url, this.sourcePath);
+    img.src = dest ? app.vault.adapter.getResourcePath(dest.path) : this.url;
+    if (this.attrText) {
+      const attrs = parseImageAttributes(this.attrText.replace(/^\{/, "").replace(/\}$/, ""));
+      if (attrs) {
+        for (const cls of attrs.classes) img.classList.add(cls);
+        if (attrs.id) img.id = attrs.id;
+        if (attrs.width) img.style.width = attrs.width;
+        if (attrs.height) img.style.height = attrs.height;
+        if (attrs.align === "left" || attrs.align === "right") {
+          img.classList.add(`vl-float-${attrs.align}`);
+          figure.classList.add(`vl-float-${attrs.align}`);
+        }
+      }
+    }
+    figure.appendChild(img);
+    const caption = this.alt.trim();
+    if (caption && caption !== this.basename()) {
+      const cap = createEl(doc, "figcaption");
+      cap.className = "vl-figcaption";
+      cap.textContent = caption;
+      figure.appendChild(cap);
+    }
+    return figure;
+  }
+  ignoreEvent(): boolean {
+    return false;
+  }
+}
+
+/**
  * Инлайн-виджет: роль `{ref}`…``/`{term}`…`` или ссылка `[#kind:label]`.
  *
  * Клик по ссылке — **переход к объявлению** (`targetLine`), если метка не
@@ -506,18 +574,28 @@ class DataUriImageWidget extends WidgetType {
  * виджет не трогает — это обычное редактирование.
  */
 class InlineWidget extends WidgetType {
-  constructor(private html: string, private from: number, private targetLine: number | null) {
+  constructor(
+    private html: string,
+    private from: number,
+    private targetLine: number | null,
+    /** Исходник конструкции (`{ref}`fig:logo`` / `[#fig:logo]`) — в `title`. */
+    private source = ""
+  ) {
     super();
   }
   eq(other: InlineWidget): boolean {
     return (
-      other.html === this.html && other.from === this.from && other.targetLine === this.targetLine
+      other.html === this.html &&
+      other.from === this.from &&
+      other.targetLine === this.targetLine &&
+      other.source === this.source
     );
   }
   toDOM(view: EditorView): HTMLElement {
     const doc = view.dom.ownerDocument;
     const holder = createSpan(doc);
     holder.className = "vl-lp-inline vl-lp-link";
+    if (this.source) holder.title = this.source;
     holder.appendChild(htmlFragment(doc, this.html));
     holder.addEventListener("mousedown", (ev) => {
       ev.preventDefault();
@@ -623,7 +701,7 @@ function widgetFor(
 ): WidgetType {
   switch (plan.kind) {
     case "columns":
-      return columnsWidget(from, plan.block, plugin, base, labels);
+      return columnsWidget(from, plan.block, plugin, base, labels, md);
     case "math":
       return mathWidget(from, plan.content);
     case "fenced-div":
@@ -638,7 +716,7 @@ function widgetFor(
       return directiveWidget(plugin, req, base, from);
     }
     case "table":
-      return tableWidget(from, plan.lines, plugin, base, labels);
+      return tableWidget(from, plan.lines, plugin, base, labels, md);
     case "grid-table":
       return gridTableWidget(from, plan.html, plan.raw);
     case "def-list":
@@ -746,6 +824,16 @@ function build(state: EditorState, plugin: MarkdownVL, md: MarkdownIt): Decorati
       let c: RegExpExecArray | null;
       while ((c = CHIP_RE.exec(t))) {
         if (insideCode(c.index, c[0].length)) continue;
+        // Известный ключ — раскрываем значение (как в Preview, §12.5).
+        const sub = resolveSubstitutions(c[0], base.env);
+        if (sub !== c[0]) {
+          ranges.push(
+            Decoration.replace({
+              widget: new InlineWidget(renderInline(md, sub), line.from + c.index, null, c[0]),
+            }).range(line.from + c.index, line.from + c.index + c[0].length)
+          );
+          continue;
+        }
         ranges.push(
           Decoration.mark({ class: "vl-cm-chip" }).range(line.from + c.index, line.from + c.index + c[0].length)
         );
@@ -757,6 +845,13 @@ function build(state: EditorState, plugin: MarkdownVL, md: MarkdownIt): Decorati
         ranges.push(
           Decoration.mark({ class: "vl-cm-chip" }).range(line.from + c.index, line.from + c.index + c[0].length)
         );
+      }
+
+      // Опции директив `:key: value` — слабая разметка.
+      const opt = OPT_RE.exec(t);
+      if (opt) {
+        const start = line.from + opt.index + opt[0].indexOf(opt[1]);
+        ranges.push(Decoration.mark({ class: "vl-cm-opt" }).range(start, start + opt[1].length));
       }
 
       // Картинки с data-URI и вложением внутри (иначе Obsidian рисует «битую»).
@@ -773,30 +868,37 @@ function build(state: EditorState, plugin: MarkdownVL, md: MarkdownIt): Decorati
         );
       }
 
+      // Картинки `![alt](url){attrs}` — подпись из alt и атрибуты (как в Preview).
+      IMAGE_RE.lastIndex = 0;
+      let im: RegExpExecArray | null;
+      while ((im = IMAGE_RE.exec(t))) {
+        if (insideCode(im.index, im[0].length)) continue;
+        if (im[2].startsWith("data:")) continue; // data-URI — отдельный виджет
+        ranges.push(
+          Decoration.replace({
+            widget: new ImageWidget(plugin, base.sourcePath, im[1], im[2], im[3] ?? ""),
+          }).range(line.from + im.index, line.from + im.index + im[0].length)
+        );
+      }
+
       // Инлайн-роли `{ref}`…`` и ссылки `[#kind:label]` — рендерятся.
       if (s.enableXrefs) {
-        XREF_RE.lastIndex = 0;
-        let x: RegExpExecArray | null;
-        while ((x = XREF_RE.exec(t))) {
-          if (insideCode(x.index, x[0].length)) continue;
+        for (const x of xrefMatches(t)) {
           const key = x[1].replace(/\s+/g, ""); // пробелы внутри метки не значимы
           const info = resolveLabel(labels, key);
           const text = info ? xrefText(info.kind, info.num) : key;
           const html = `<a class="vl-xref${info ? "" : " vl-xref-missing"}">${escapeHtml(text)}</a>`;
           ranges.push(
             Decoration.replace({
-              widget: new InlineWidget(html, line.from + x.index, info?.line ?? null),
+              widget: new InlineWidget(html, line.from + x.index, info?.line ?? null, x[0]),
             }).range(line.from + x.index, line.from + x.index + x[0].length)
           );
         }
-        ROLE_RE.lastIndex = 0;
-        let r: RegExpExecArray | null;
-        while ((r = ROLE_RE.exec(t))) {
-          if (t[r.index - 1] === "`" || insideCode(r.index, r[0].length)) continue;
+        for (const r of roleMatches(t)) {
           const rendered = roleInline(r[1], r[2], labels);
           ranges.push(
             Decoration.replace({
-              widget: new InlineWidget(rendered.html, line.from + r.index, rendered.line),
+              widget: new InlineWidget(rendered.html, line.from + r.index, rendered.line, r[0]),
             }).range(line.from + r.index, line.from + r.index + r[0].length)
           );
         }
@@ -805,6 +907,21 @@ function build(state: EditorState, plugin: MarkdownVL, md: MarkdownIt): Decorati
   }
 
   return Decoration.set(ranges, true);
+}
+
+/**
+ * Сворачивание `:::`-блоков: диапазон от строки открытия до строки закрытия
+ * (вложенность — по числу двоеточий). Логику даёт `parseFenceBlocks`.
+ */
+function foldingExtension(): Extension {
+  return foldService.of((state, lineStart) => {
+    const line = state.doc.lineAt(lineStart);
+    const block = parseFenceBlocks(state.doc.toString()).find(
+      (b) => state.doc.line(b.startLine + 1).from === line.from
+    );
+    if (!block || block.endLine <= block.startLine) return null;
+    return { from: line.to, to: state.doc.line(block.endLine + 1).to };
+  });
 }
 
 export function livePreviewExtension(plugin: MarkdownVL): Extension {
@@ -816,7 +933,13 @@ export function livePreviewExtension(plugin: MarkdownVL): Extension {
     // highest — чтобы виджеты таблиц перекрывали нативный рендер Obsidian.
     provide: (f) => Prec.highest(EditorView.decorations.from(f)),
   });
-  return [field, scrollPreserveExtension()];
+  const extensions: Extension[] = [field, scrollPreserveExtension()];
+  try {
+    extensions.push(foldingExtension());
+  } catch (e) {
+    console.error("vl-markdown: сворачивание `:::` недоступно", e);
+  }
+  return extensions;
 }
 
 /**

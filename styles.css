@@ -41,6 +41,19 @@
     grid-template-columns: 1fr;
   }
 }
+/* Схлопывание в одну колонку — по ширине **панели**, а не окна (N19): на широком
+   окне с узкой панелью медиа-запрос по окну не срабатывал. Контейнер именован,
+   чтобы не пересекаться с чужими `@container`. */
+.markdown-preview-sizer,
+.markdown-embed-content {
+  container-type: inline-size;
+  container-name: vl-pane;
+}
+@container vl-pane (max-width: 600px) {
+  .vl-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .vl-grid-item > .callout {
   margin: 0;
 }
@@ -96,13 +109,13 @@
   color: var(--text-normal);
 }
 
-/* Back-of-book индекс ({index}). */
+/* Back-of-book индекс ({index}) — одной колонкой (по умолчанию). */
 .vl-index-list {
   list-style: none;
   padding-left: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 2em;
+  grid-template-columns: 1fr;
+  gap: 0.1em 2em;
 }
 .vl-index-term {
   font-weight: 600;
@@ -234,7 +247,6 @@
 .vl-figure {
   display: block;
   margin: 1em 0;
-  text-align: center;
 }
 .vl-figure img {
   max-width: 100%;
@@ -288,12 +300,16 @@
   border-bottom: 1px dotted currentColor;
   opacity: 0.55;
 }
+/* Опции директив `:key: value`. */
+.vl-cm-opt {
+  color: var(--text-accent);
+  opacity: 0.7;
+}
 
 /* MyST-директивы (reading view + live preview). */
 .myst-figure {
   display: block;
   margin: 1em 0;
-  text-align: center;
 }
 .myst-figure img { max-width: 100%; height: auto; }
 .myst-figure figcaption {
@@ -463,6 +479,16 @@
 .vl-block:focus-within .vl-block-edit {
   opacity: 1;
 }
+
+/* Ложное условие `{if}`/`{only}`: подпись и рамка предупреждения. */
+.vl-block-warn .vl-block-edit {
+  color: var(--text-warning);
+  border-color: var(--text-warning);
+}
+.vl-block-warn:hover,
+.vl-block-warn:focus-within {
+  outline-color: var(--text-warning);
+}
 .vl-lp-inline {
   white-space: nowrap;
 }
@@ -518,4 +544,24 @@
 .vl-lp-image {
   max-width: 100%;
   height: auto;
+}
+
+/* Отладка: рамки вокруг всех VL-узлов (настройка «Показывать рамки VL-узлов»). */
+.vl-debug .vl-fenced,
+.vl-debug .vl-mmd-table,
+.vl-debug .vl-grid,
+.vl-debug .vl-grid-item,
+.vl-debug .vl-figure,
+.vl-debug .myst-figure,
+.vl-debug .vl-deflist,
+.vl-debug .vl-xref,
+.vl-debug .vl-chip,
+.vl-debug .vl-label,
+.vl-debug .vl-pagebreak,
+.vl-debug .vl-margin,
+.vl-debug .vl-index-list,
+.vl-debug .vl-source-directive,
+.vl-debug .vl-block {
+  outline: 1px dashed var(--text-accent);
+  outline-offset: 1px;
 }

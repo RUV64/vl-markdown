@@ -1,6 +1,8 @@
 # Obsidian
 .obsidian/
 docs/.obsidian/
+# Локальные dev-материалы (не публикуются): план, разборы, тестовый vault и т. п.
+docs/etc/
 # Системные файлы
 .DS_Store
 Thumbs.db

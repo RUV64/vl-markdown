@@ -121,6 +121,22 @@ test("parseSnippets: тела сниппетов vaultline", () => {
   assert.equal(parseSnippets("нет тут").size, 0);
 });
 
+test("parseSnippets: маркер в код-блоке — пример, а не определение", () => {
+  const only = "```markdown\n<!-- vaultline:snippet greeting -->…<!-- /vaultline:snippet -->\n```";
+  assert.equal(parseSnippets(only).size, 0);
+
+  const withReal = [
+    "```markdown",
+    "<!-- vaultline:snippet greeting -->…<!-- /vaultline:snippet -->",
+    "```",
+    "",
+    "<!-- vaultline:snippet greeting -->",
+    "Привет!",
+    "<!-- /vaultline:snippet -->",
+  ].join("\n");
+  assert.equal(parseSnippets(withReal).get("greeting"), "Привет!");
+});
+
 test("directiveConstruct", () => {
   assert.equal(directiveConstruct("figure", ""), "{figure}");
   assert.equal(directiveConstruct("include", "  _shared/intro.md "), "{include} _shared/intro.md");

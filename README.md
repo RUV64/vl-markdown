@@ -86,7 +86,7 @@ Design and scope: [Плагин Obsidian `vl-markdown` — реализация 
 The markdown-it pipeline uses `markdown-it-myst-extras` (`(label)=`, `:::` fences,
 `%` comments, `+++`).
 
-**Test vault:** [`docs/test-vault/`](docs/test-vault/) — notes covering every part
+**Test vault:** [`docs/etc/test-vault/`](docs/etc/test-vault/) — notes covering every part
 of the dialect with the expected Preview and Live Edit behavior (see the
 `README.md` there for the checklist).
 
@@ -130,7 +130,7 @@ pnpm run submission:check  # validate readiness for the Community directory
 ### Smoke test and vault checks
 
 - **`scripts/smoke-reading.mjs`** — runs the **built** `main.js` over the text of
-  the `docs/test-vault` notes with Obsidian API stubs (`scripts/stubs/`),
+  the `docs/etc/test-vault` notes with Obsidian API stubs (`scripts/stubs/`),
   linkedom and markdown-it, and asserts via `EXPECT` that the constructs really
   rendered (definition lists, table captions, images, data-URI, roles,
   directives). It catches what unit tests don't: steps crashing on real text and
@@ -171,12 +171,12 @@ Details: [`.github/workflows/howto.md`](.github/workflows/howto.md) and
 
 - [`KNOWLEDGE.md`](KNOWLEDGE.md) — knowledge base: architecture, Obsidian DOM
   quirks, diagnostics and the step journal, limitations, version history.
-- [`docs/vl-markdown-plugin-plan.md`](docs/vl-markdown-plugin-plan.md) — plan for
-  the next stage (P1–P11).
-- [`docs/vl-markdown-plugin-review.md`](docs/vl-markdown-plugin-review.md) —
+- [`docs/etc/vl-markdown-plugin-plan.md`](docs/etc/vl-markdown-plugin-plan.md) — plan for
+  the next stage (P1–P27).
+- [`docs/etc/vl-markdown-plugin-review.md`](docs/etc/vl-markdown-plugin-review.md) —
   comparison against the spec and the R0–R6 plan.
-- [`docs/test-vault/`](docs/test-vault/) — the test vault with a checklist.
-- [`docs/myst-example.md`](docs/myst-example.md) — an example document with every
+- [`docs/etc/test-vault/`](docs/etc/test-vault/) — the test vault with a checklist.
+- [`docs/etc/myst-example.md`](docs/etc/myst-example.md) — an example document with every
   supported MyST construct.
 
 ## License
@@ -264,7 +264,7 @@ Obsidian, — чтобы автор видел документ так же, к�
 Конвейер markdown-it использует `markdown-it-myst-extras` (`(label)=`, `:::` фенсы,
 `%`-комментарии, `+++`).
 
-**Проверочный vault:** [`docs/test-vault/`](docs/test-vault/) — заметки по всем
+**Проверочный vault:** [`docs/etc/test-vault/`](docs/etc/test-vault/) — заметки по всем
 разделам диалекта с ожидаемым поведением в Preview и Live Edit (см. `README.md`
 там же).
 
@@ -302,7 +302,7 @@ pnpm run submission:check  # проверка готовности к катал
 ```
 
 **Стенд и проверка vault.** `scripts/smoke-reading.mjs` прогоняет **собранный**
-`main.js` по тексту заметок `docs/test-vault` с заглушками Obsidian API
+`main.js` по тексту заметок `docs/etc/test-vault` с заглушками Obsidian API
 (`scripts/stubs/`), linkedom и markdown-it и сверяет по `EXPECT`, что конструкции
 действительно отрендерились. Прогон делается **дважды** (`smoke:reading` и
 `smoke:reading:element`), потому что Obsidian отдаёт пост-процессору то обёртку, то
@@ -332,11 +332,11 @@ pnpm run submission:check  # проверка готовности к катал
 
 - [База знаний: плагин Obsidian «VL Markdown» (`vl-markdown`)](KNOWLEDGE.md) — база знаний: архитектура, особенности DOM
   Obsidian, диагностика и журнал шагов, ограничения, история версий.
-- [План работ: плагин Obsidian `vl-markdown` (следующий этап)](docs/vl-markdown-plugin-plan.md) — план
-  следующего этапа (P1–P11).
-- [Плагин `vl-markdown`: сверка со спекой, расхождения и план](docs/vl-markdown-plugin-review.md) — сверка
+- [План работ: плагин Obsidian `vl-markdown` (следующий этап)](docs/etc/vl-markdown-plugin-plan.md) — план
+  следующего этапа (P1–P27).
+- [Плагин `vl-markdown`: сверка со спекой, расхождения и план](docs/etc/vl-markdown-plugin-review.md) — сверка
   со спекой и план R0–R6.
-- [`docs/test-vault/`](docs/test-vault/) — тестовый vault с чек-листом.
+- [`docs/etc/test-vault/`](docs/etc/test-vault/) — тестовый vault с чек-листом.
 
 ### Лицензия
 

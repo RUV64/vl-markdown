@@ -98,6 +98,28 @@ test("applyMultiColumnCallouts: [!multi-column] → сетка", () => {
   assert.equal(d.querySelectorAll('[data-callout="multi-column"]').length, 0);
 });
 
+test("applyMultiColumnCallouts: выноска внутри колонки не становится колонкой", () => {
+  const d = doc(
+    '<div class="callout" data-callout="multi-column">' +
+      '<div class="callout-content">' +
+      '<div class="callout" data-callout="note">' +
+      '<div class="callout-content">' +
+      '<div class="callout" data-callout="tip">вложенная</div>' +
+      "</div></div>" +
+      '<div class="callout" data-callout="warning">B</div>' +
+      "</div></div>"
+  );
+  applyMultiColumnCallouts(d.body);
+  const grid = d.querySelector(".vl-grid");
+  assert.ok(grid);
+  // Две колонки (note, warning); tip остаётся внутри колонки note.
+  assert.equal(grid!.querySelectorAll(".vl-grid-item").length, 2);
+  assert.equal(
+    grid!.querySelectorAll(".vl-grid-item")[0].querySelectorAll(".callout").length,
+    2
+  );
+});
+
 test("restoreCodeBlocks: возвращает текст, из которого Obsidian вырезал %%", () => {
   const text = ["```text", "просто текст", "%% и это текст %%", "```"].join("\n");
   const fences = parseCodeFences(text);
@@ -105,6 +127,17 @@ test("restoreCodeBlocks: возвращает текст, из которого 
   const d = doc("<pre><code>просто текст\n</code></pre>");
   restoreCodeBlocks(d, fences, 0, fences[0].endLine);
   assert.equal(d.querySelector("code")!.textContent, "просто текст\n%% и это текст %%");
+});
+
+test("restoreCodeBlocks: сопоставление по содержимому, а не по индексу", () => {
+  const text = ["```text", "a", "%% x %%", "```", "", "```text", "b", "%% y %%", "```"].join("\n");
+  const fences = parseCodeFences(text);
+  // В секции «лишний» <pre> перед целевым — индексы разъехались бы.
+  const d = doc("<pre><code>иное</code></pre><pre><code>b\n</code></pre>");
+  restoreCodeBlocks(d, fences, fences[1].startLine, fences[1].endLine);
+  const pres = d.querySelectorAll("pre");
+  assert.equal(pres[0].querySelector("code")!.textContent, "иное");
+  assert.equal(pres[1].querySelector("code")!.textContent, "b\n%% y %%");
 });
 
 test("restoreCodeBlocks: блок без %% и чужая секция не трогаются", () => {

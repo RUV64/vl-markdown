@@ -3,8 +3,10 @@
 > Документ для преемственности между сессиями. Держать в актуальном состоянии при
 > изменениях плагина.
 > Дизайн-док: `docs/vl-markdown-plugin.md`.
-> Обзор кода и план R0–R6: `docs/vl-markdown-plugin-review.md`.
-> План следующего этапа: `docs/vl-markdown-plugin-plan.md`.
+> Обзор кода и план R0–R6: `docs/etc/vl-markdown-plugin-review.md`.
+> План следующего этапа: `docs/etc/vl-markdown-plugin-plan.md`.
+> Разбор визуального теста: `docs/etc/vl-markdown-test-findings.md`.
+> Сравнение с `mystmd-syntax` (VS Code): `docs/etc/myst-vscode-comparison.md`.
 > Канон диалекта: `docs/vl-markdown-pure.md`.
 
 ## 1. Что это
@@ -33,7 +35,7 @@ pnpm run build       # esbuild production → main.js → release/vl-markdown/
 pnpm run dev         # esbuild watch
 
 pnpm run check          # ГЛАВНАЯ проверка: typecheck + тесты + линтер + 4 стенда + ссылки
-pnpm run smoke:reading  # стенд: секция = обёртка <div> (vault: docs/test-vault)
+pnpm run smoke:reading  # стенд: секция = обёртка <div> (vault: docs/etc/test-vault)
 pnpm run smoke:reading:element  # стенд: секция = сам блок (Obsidian отдаёт и так)
 pnpm run smoke:reading:broken   # стенды с «поломками» (deflists, code)
 pnpm run check:vault    # ссылки/якоря/вложения тестового vault
@@ -49,7 +51,7 @@ Obsidian API заменён заглушками (`scripts/stubs/`), DOM соб�
 markdown — markdown-it; плагин берётся **собранный**
 (`release/vl-markdown/main.js`), поэтому сначала `pnpm run build` (или
 `release:local`). Стенд прогоняет пост-процессор по всем заметкам
-`docs/test-vault`, считает разметку в результате и сверяет с
+`docs/etc/test-vault`, считает разметку в результате и сверяет с
 ожиданиями `EXPECT` (минимумы на заметку).
 
 Режимы (важно: Obsidian отдаёт секции по-разному, проверяем оба):
@@ -106,7 +108,7 @@ math-labels: перерисовка секции …      (шага больше
 конфиг `eslint.config.mjs` (`obsidianmd.configs.recommended`); `scripts/` в
 `globalIgnores` (Node-инструменты). Осталось 1 предупреждение
 `settings-tab/prefer-setting-definitions` (декларативные настройки требуют
-Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пункт P7).
+Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пункт P24).
 
 ## 3. Архитектура
 
@@ -317,6 +319,14 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - **`-`-строки таблиц** Obsidian рисует своим виджетом: любые наши инлайн-штрихи
   внутри перекрытого диапазона не видны → таблицы с VL-разметкой рисуем сами
   (§3.3).
+- **Заголовок с `{#id}`**: `metadataCache` Obsidian берёт текст заголовка
+  **вместе с `{#…}`** → `[[Заметка#Заголовок]]` не резолвится («не удалось
+  найти»). Плагин метаданные не правит. Обход: не ставить `{#id}` на заголовок,
+  а `(label)=` **перед** ним (текст заголовка остаётся чистым).
+- **`%%` в блок-комментарии** (даже внутри инлайн-кода) **завершает** комментарий
+  у Obsidian — остаток строки становится видимым. Плагин это не правит.
+- **`%%` внутри `$$…$$`** Obsidian вырезает до рендера — не восстановить
+  (в блоках кода восстанавливается). Внутри формул `%%` **не** комментарий.
 
 ### Ограничения, принятые сознательно
 
@@ -330,7 +340,7 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - **Списки определений в Live Edit не сливаются**: блоки исходника разделены
   пустой строкой, это разные виджеты. В Preview сливаются.
 - **`{only}`/`{if}`**: без `defines` условия ложны (как в VaultLine). В Live Edit
-  блок показывается всегда (чтобы править), индикатора ложности пока нет (P4).
+  блок показывается всегда (чтобы править), индикатора ложности пока нет (P14).
 - **`{index}`** собирает термины по всей заметке, якорь `#vlidx-<слаг>`.
 - **`{table}`/`{list-table}`**: сквозной автонумерации нет — только подпись.
 - **`{include}`** нормализует содержимое (CRLF→LF, срез краевых пустых строк).
@@ -341,22 +351,31 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   таблиц и колонок (в Live) используется `MarkdownRenderer` — там она работает.
 - **П.11**: `==…==`, `#тег`, `^blockref` в **Source mode** подсвечивает сам
   Obsidian; плагин в source-режиме ничего не делает.
+- **`@label`** (короткая кросс-ссылка MyST) **не поддерживаем** — в каноне VL её
+  нет (`{#kind:label}`/`[#kind:label]`/`{ref}`/`{numref}`). Решение P25.
+- **Настройки — императивные** (`display()`), не декларативные: API
+  `getSettingDefinitions()` требует Obsidian **1.13+**, а `minAppVersion` = 1.4.0.
+  Предупреждение линтера `settings-tab/prefer-setting-definitions` принято
+  осознанно (решение P24, вариант «б»).
+- **`{cite}` без библиографии** рендерится нейтральным маркером `<cite>` и в
+  Preview, и в Live (раньше Preview показывал сырой `{cite}`…``).
+- **`{index}`** — одной колонкой (был двухколоночный grid).
 - **Публикация в community plugins** — идёт через GitHub-зеркало
   `RUV64/vl-markdown` (`docs/community-plugins-submission.md`); заявка подаётся
   на `community.obsidian.md`.
 
 ## 8. Что осталось (подробности — в плане)
 
-Кратко, с ссылкой на `docs/vl-markdown-plugin-plan.md`:
+Кратко, с ссылкой на `docs/etc/vl-markdown-plugin-plan.md`:
 
-- `P1` — R4.3: кэш `collectLabels`/`collectCitedKeys` по `sourcePath` (сейчас на
+- `P1` — R6.5: CI плагина (typecheck + тесты + линтер в `build:plugins`).
+- `P2` — R4.3: кэш `collectLabels`/`collectCitedKeys` по `sourcePath` (сейчас на
   каждую секцию).
-- `P2` — R4.4: `> [!multi-column]` — не забирать вложенные выноски глубже 1 уровня.
-- `P3` — R4.6: тесты идемпотентности секции и повторного прохода.
-- `P4` — R5.1: бейдж «условие ложно → в Preview скрыто» у `{if}`/`{only}`.
-- `P5` — R5.2: `title` = исходник у инлайн-виджетов.
-- `P6` — R5.4: отладочный режим (рамки у всех VL-узлов).
-- `P7` — R6.5: CI плагина (typecheck + тесты + линтер в `build:plugins`).
+- `P3` — R4.4: `> [!multi-column]` — не забирать вложенные выноски глубже 1 уровня.
+- `P13` — R5.2: `title` = исходник у инлайн-виджетов.
+- `P14` — R5.1: бейдж «условие ложно → в Preview скрыто» у `{if}`/`{only}`.
+- `P19` — R4.6: тесты идемпотентности секции и повторного прохода.
+- `P21` — R5.4: отладочный режим (рамки у всех VL-узлов).
 - Прочее: слияние списков определений в Live; декларативные настройки
   (Obsidian 1.13+ vs `minAppVersion` 1.4); CM-стенд для Live-виджетов;
   автонумерация `Table N.`.

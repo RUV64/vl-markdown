@@ -3,10 +3,12 @@
 import { App, TFile } from "obsidian";
 
 import { parseBib, type BibEntry } from "./render/citations";
+import { buildNoteIndex, type NoteIndex } from "./render/note-index";
 import { parseSnippets } from "./render/myst";
 
 const noteCache = new Map<string, string>();
 const bibCache = new Map<string, Map<string, BibEntry>>();
+const indexCache = new Map<string, NoteIndex>();
 let snippetCache: Map<string, string> | null = null;
 
 export async function readNote(app: App, path: string): Promise<string> {
@@ -16,6 +18,19 @@ export async function readNote(app: App, path: string): Promise<string> {
   const text = file instanceof TFile ? await app.vault.cachedRead(file) : "";
   noteCache.set(path, text);
   return text;
+}
+
+/**
+ * Метки и ключи цитат заметки — по кэшу на путь (`note-index.ts`).
+ * Раньше эти сканы шли по всей заметке **на каждую секцию** (см. P2 плана).
+ */
+export async function readNoteIndex(app: App, path: string): Promise<NoteIndex> {
+  const cached = indexCache.get(path);
+  if (cached) return cached;
+  const text = await readNote(app, path).catch(() => "");
+  const index = buildNoteIndex(text);
+  indexCache.set(path, index);
+  return index;
 }
 
 export async function readBib(
@@ -62,10 +77,12 @@ export function invalidateCaches(path?: string): void {
   if (!path) {
     noteCache.clear();
     bibCache.clear();
+    indexCache.clear();
     snippetCache = null;
     return;
   }
   noteCache.delete(path);
+  indexCache.delete(path);
   bibCache.clear();
   snippetCache = null;
 }

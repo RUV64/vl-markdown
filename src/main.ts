@@ -11,6 +11,7 @@ export default class MarkdownVL extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
+    this.applyDebugOutlines();
     this.addSettingTab(new MarkdownVLSettingTab(this.app, this));
     // Быстрая проверка, что Obsidian загрузил именно эту версию плагина.
     this.addCommand({
@@ -78,5 +79,15 @@ export default class MarkdownVL extends Plugin {
 
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
+    this.applyDebugOutlines();
+  }
+
+  /** Отладка: обвести VL-узлы (настройка «Показывать рамки VL-узлов»). */
+  applyDebugOutlines(): void {
+    const on = Boolean(this.settings.debugOutlines);
+    // Класс — на контейнер каждой вкладки (работает и в popout-окнах).
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      leaf.view?.containerEl?.classList.toggle("vl-debug", on);
+    });
   }
 }

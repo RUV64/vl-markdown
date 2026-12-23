@@ -15,6 +15,23 @@ export function eachTextNode(root: Node, visit: (node: Node) => void): void {
   }
 }
 
+/** Сливает соседние текстовые узлы (Obsidian/linkedom могут дробить текст). */
+export function mergeTextNodes(root: Node): void {
+  for (const child of Array.from(root.childNodes)) {
+    if (child.nodeType === 1) mergeTextNodes(child);
+  }
+  let node = root.firstChild;
+  while (node) {
+    const next = node.nextSibling;
+    if (node.nodeType === 3 && next && next.nodeType === 3) {
+      node.nodeValue = (node.nodeValue ?? "") + (next.nodeValue ?? "");
+      next.remove();
+      continue;
+    }
+    node = next;
+  }
+}
+
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"]/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string

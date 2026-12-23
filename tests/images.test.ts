@@ -25,6 +25,18 @@ test("applyImageCaptions: без alt — не трогаем", () => {
   assert.equal(d.querySelectorAll("figure").length, 0);
 });
 
+test("applyImageAttributes: картинка в обёртке <span>, {…} после неё", () => {
+  const d = doc(
+    '<p><span class="image-embed"><img src="a.png" alt="Схема"></span>{align=right width=120px .sidebar}</p>'
+  );
+  applyImageAttributes(d.body);
+  const img = d.querySelector("img")!;
+  assert.ok(img.classList.contains("sidebar"));
+  assert.ok(img.classList.contains("vl-float-right"));
+  assert.equal((img as HTMLElement).style.width, "120px");
+  assert.doesNotMatch(d.body.textContent ?? "", /\{align/);
+});
+
 test("applyImageCaptions: alt = имя файла — не подпись", () => {
   const d = doc('<p><img src="assets/pixel.png" alt="pixel.png"></p>');
   applyImageCaptions(d.body);
