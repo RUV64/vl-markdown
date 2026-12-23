@@ -8,10 +8,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A524-339933?logo=node.js&logoColor=white)](.nvmrc)
 
-An Obsidian plugin that renders **VL Markdown Pure** constructs
+An Obsidian plugin that renders **VL Markdown** constructs
 ([VL Markdown Pure — рекомендованный диалект](docs/vl-markdown-pure.md)) that Obsidian doesn't
 support out of the box — so the author sees the document the same way VaultLine
 builds it. Preview only; building and printing stay in VaultLine.
+**VL Markdown** supports most of CFM, GFM, mdit-py-plugins, Multimarkdown tables, some Pandoc and most of MYST markdown.
 
 Design and scope: [Плагин Obsidian `vl-markdown` — реализация VL Markdown Pure](docs/vl-markdown-plugin.md).
 
