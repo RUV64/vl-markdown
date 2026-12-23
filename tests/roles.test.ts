@@ -41,3 +41,20 @@ test("applyRoles: role без следующего <code> не трогаетс�
   applyRoles(d.body, { cite: (_t, doc0) => doc0.createElement("span") });
   assert.match(d.body.textContent ?? "", /\{cite\}/);
 });
+
+test("applyRoles: расширенные роли распознаются ({sub}, {cite:p}, {prf:ref})", () => {
+  for (const role of ["sub", "cite:p", "prf:ref"]) {
+    const d = doc(`<p>{${role}}<code>x</code></p>`);
+    const seen: string[] = [];
+    applyRoles(d.body, {
+      [role]: (t, doc0) => {
+        seen.push(t);
+        return doc0.createElement("span");
+      },
+    });
+    assert.deepEqual(seen, ["x"], role);
+    assert.doesNotMatch(d.body.textContent ?? "", /\{/, role);
+    assert.ok(d.querySelector("span"), role);
+    assert.equal(d.querySelector("code"), null, role);
+  }
+});

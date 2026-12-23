@@ -14,6 +14,8 @@ export default defineConfig([
     "esbuild.config.mjs",
     // Node-инструменты разработчика: стенд чтения, проверка ссылок vault, заглушки API.
     "scripts",
+    // Тестовый vault (в т.ч. установленные сторонние плагины) — не исходники плагина.
+    "docs/.obsidian",
   ]),
   ...obsidianmd.configs.recommended,
   {

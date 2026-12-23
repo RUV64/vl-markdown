@@ -40,6 +40,17 @@ export function resolveLabel(labels: LabelMap, key: string): LabelInfo | undefin
   return undefined;
 }
 
+/** `resolveLabel` + фолбэк по виду (`{eq}`euler`` → метка `eq:euler`). */
+export function resolveLabelKind(
+  labels: LabelMap,
+  key: string,
+  kind?: string
+): LabelInfo | undefined {
+  const direct = resolveLabel(labels, key);
+  if (direct) return direct;
+  return kind ? resolveLabel(labels, `${kind}:${key}`) : undefined;
+}
+
 /** Текст ссылки по виду и номеру («рис. 3», «табл. 1», «(2)», …). */
 export function xrefText(kind: string, num: number): string {
   switch (kind) {

@@ -56,11 +56,22 @@
 
 | Роль | Назначение |
 |---|---|
-| `{ref}` / `{numref}` | ссылка на метку (при `numref` — с номером) |
+| `{ref}` / `{numref}` / `{eq}` / `{prf:ref}` / `{proof:ref}` | ссылка на метку (уравнение/доказательство — с номером; алиасы через общий резолвер) |
 | `{doc}` | ссылка на документ |
 | `{term}` | ссылка на термин глоссария |
-| `{cite}` | CSL-цитата (`citeproc-py`; иначе нумерованный фолбэк) |
+| `{cite}` + `{cite:*}` | CSL-цитата (`citeproc-py`; в плагине — фолбэк numeric/author-date; варианты `cite:p`/`cite:t`/… принимаются) |
 | `{index}` | термин заднего указателя |
+| `{math}` | инлайн-формула (`$…$` в ядре; `{math}` — рендер Obsidian) |
+| `{sub}` / `{subscript}` · `{sup}` / `{superscript}` | нижний / верхний индекс |
+| `{u}` / `{underline}` | подчёркивание |
+| `{kbd}` / `{keyboard}` | клавиши |
+| `{del}` / `{delete}` / `{strike}` | зачёркивание |
+| `{sc}` / `{smallcaps}` | капитель |
+| `{abbr}` / `{abbreviation}` | аббревиатура с расшифровкой (`текст (расшифровка)`) |
+| `{si}` | единицы СИ (нейтральный маркер) |
+| `{chem}` / `{chemicalFormula}` | химическая формула (нейтральный маркер) |
+| `{download}` | ссылка-загрузка (`текст <файл>`) |
+| `{button}` | кнопка-ссылка (`текст (url)`) |
 
 ## Метки, включения, условия, ревью
 
@@ -101,51 +112,51 @@
 
 ### Директивы
 
-| MyST                                                                                                                 | Канон | Плагин | Примечание                                                                                                |
-| -------------------------------------------------------------------------------------------------------------------- | ----- | ------ | --------------------------------------------------------------------------------------------------------- |
-| `admonition` (+ `attention`, `caution`, `danger`, `error`, `important`, `hint`, `note`, `seealso`, `tip`, `warning`) | есть    | есть     | именованные выноски — в `ADMONITION_NAMES`                                                                |
-| `aside` (`margin`, `sidebar`, `topic`)                                                                               | частично    | частично     | реализован только `{margin}`; `sidebar`/`topic` не поддержаны                                             |
-| `bibliography`                                                                                                       | есть    | есть     |                                                                                                           |
-| `blockquote` (`epigraph`, `pull-quote`)                                                                              | частично    | частично     | `{quote}` → callout; атрибуция `:source:`/`:page:` не строится; `{epigraph}`/`{pull-quote}` не поддержаны |
-| `code` (`code-block`, `sourcecode`)                                                                                  | есть    | частично     | есть `code-block`/`code`/`code-cell`; алиас `sourcecode` не поддержан                                     |
-| `code-cell`                                                                                                          | нет    | есть     | в каноне нет; плагин рисует как листинг                                                                   |
-| `csv-table`                                                                                                          | нет    | нет     |                                                                                                           |
-| `dropdown`                                                                                                           | нет    | частично     | плагин отдаёт callout, а не `<details>` и не `:open:`                                                     |
-| `embed`                                                                                                              | нет    | нет     |                                                                                                           |
-| `figure`                                                                                                             | есть    | есть     |                                                                                                           |
-| `glossary`                                                                                                           | есть    | есть     |                                                                                                           |
-| `iframe`                                                                                                             | нет    | нет     |                                                                                                           |
-| `image`                                                                                                              | есть    | есть     |                                                                                                           |
-| `include` (`literalinclude`)                                                                                         | есть    | есть     |                                                                                                           |
-| `list-table`                                                                                                         | есть    | есть     |                                                                                                           |
-| `math`                                                                                                               | есть    | есть     |                                                                                                           |
-| `mdast`                                                                                                              | нет    | нет     |                                                                                                           |
-| `mermaid`                                                                                                            | есть    | нет     | ядро понимает ` ```mermaid `; директива `:::{mermaid}` — заглушка                                         |
-| `myst`                                                                                                               | нет    | нет     | интерактивный редактор MyST                                                                               |
-| `table`                                                                                                              | есть    | есть     |                                                                                                           |
-| `toc` (`tableofcontents`, `table-of-contents`, `toctree`, `contents`)                                                | нет    | нет     |                                                                                                           |
+| MyST                                                                                                                 | Канон    | Плагин   | Примечание                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | -------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `admonition` (+ `attention`, `caution`, `danger`, `error`, `important`, `hint`, `note`, `seealso`, `tip`, `warning`) | есть     | есть     | именованные выноски — в `ADMONITION_NAMES`                                                                |
+| `aside` (`margin`, `sidebar`, `topic`)                                                                               | частично | частично | реализован только `{margin}`; `sidebar`/`topic` не поддержаны                                             |
+| `bibliography`                                                                                                       | есть     | есть     |                                                                                                           |
+| `blockquote` (`epigraph`, `pull-quote`)                                                                              | частично | частично | `{quote}` → callout; атрибуция `:source:`/`:page:` не строится; `{epigraph}`/`{pull-quote}` не поддержаны |
+| `code` (`code-block`, `sourcecode`)                                                                                  | есть     | частично | есть `code-block`/`code`/`code-cell`; алиас `sourcecode` не поддержан                                     |
+| `code-cell`                                                                                                          | нет      | есть     | в каноне нет; плагин рисует как листинг                                                                   |
+| `csv-table`                                                                                                          | нет      | нет      |                                                                                                           |
+| `dropdown`                                                                                                           | нет      | частично | плагин отдаёт callout, а не `<details>` и не `:open:`                                                     |
+| `embed`                                                                                                              | нет      | нет      |                                                                                                           |
+| `figure`                                                                                                             | есть     | есть     |                                                                                                           |
+| `glossary`                                                                                                           | есть     | есть     |                                                                                                           |
+| `iframe`                                                                                                             | нет      | нет      |                                                                                                           |
+| `image`                                                                                                              | есть     | есть     |                                                                                                           |
+| `include` (`literalinclude`)                                                                                         | есть     | есть     |                                                                                                           |
+| `list-table`                                                                                                         | есть     | есть     |                                                                                                           |
+| `math` | нет | есть | инлайн-формула; рендер Obsidian |
+| `mdast`                                                                                                              | нет      | нет      |                                                                                                           |
+| `mermaid`                                                                                                            | есть     | нет      | ядро понимает ` ```mermaid `; директива `:::{mermaid}` — заглушка                                         |
+| `myst`                                                                                                               | нет      | нет      | интерактивный редактор MyST                                                                               |
+| `table`                                                                                                              | есть     | есть     |                                                                                                           |
+| `toc` (`tableofcontents`, `table-of-contents`, `toctree`, `contents`)                                                | нет      | нет      |                                                                                                           |
 
 ### Роли
 
 | MyST                                                                                                                                                                                                                                                                 | Канон | Плагин | Примечание                                                          |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------------------------------------------------- |
-| `abbreviation` (`abbr`)                                                                                                                                                                                                                                              | нет    | нет     |                                                                     |
-| `button`                                                                                                                                                                                                                                                             | нет    | нет     |                                                                     |
-| `chemicalFormula` (`chem`)                                                                                                                                                                                                                                           | нет    | нет     |                                                                     |
-| `cite` (+ `cite:p`, `cite:t`, `cite:ps`, `cite:ts`, `cite:ct`, `cite:cts`, `cite:alp`, `cite:alps`, `cite:label`, `cite:labelpar`, `cite:year`, `cite:yearpar`, `cite:author`, `cite:authors`, `cite:authorpar`, `cite:authorpars`, `cite:cauthor`, `cite:cauthors`) | есть    | частично     | базовая роль `{cite}`; роли-варианты не поддержаны                  |
-| `delete` (`del`, `strike`)                                                                                                                                                                                                                                           | нет    | нет     | в ядре — `~~…~~`                                                    |
-| `math`                                                                                                                                                                                                                                                               | нет    | нет     | инлайн-формулы — `$…$`                                              |
-| `ref` (`eq`, `numref`, `prf:ref`, `proof:ref`)                                                                                                                                                                                                                       | есть    | частично     | есть `ref`/`numref`; `{eq}`/`{prf:ref}`/`{proof:ref}` не поддержаны |
+| `abbreviation` (`abbr`) | нет | есть | `текст (расшифровка)` → `<abbr title>` |
+| `button` | нет | есть | `текст (url)` → кнопка-ссылка |
+| `chemicalFormula` (`chem`) | нет | есть | `<span class="vl-chem">`; VaultLine форматирует |
+| `cite` (+ `cite:p`, `cite:t`, …) | есть | есть | базовая и вариантные роли; варианты — фолбэк на базовую метку |
+| `delete` (`del`, `strike`) | нет | есть | `<del>` |
+| `math` | нет | есть | инлайн-формула; рендер Obsidian |
+| `ref` (`eq`, `numref`, `prf:ref`, `proof:ref`) | есть | есть | `{eq}` → `eq:label`, `{prf:ref}`/`{proof:ref}` → `prf:label` |
 | `doc`                                                                                                                                                                                                                                                                | есть    | есть     |                                                                     |
-| `download`                                                                                                                                                                                                                                                           | нет    | нет     |                                                                     |
+| `download` | нет | есть | `текст <файл>` → ссылка-загрузка |
 | `term`                                                                                                                                                                                                                                                               | есть    | есть     |                                                                     |
-| `si`                                                                                                                                                                                                                                                                 | нет    | нет     |                                                                     |
-| `eval`                                                                                                                                                                                                                                                               | нет    | нет     | вычисляемая роль; для просмотра не нужна                            |
-| `smallcaps` (`sc`)                                                                                                                                                                                                                                                   | нет    | нет     |                                                                     |
-| `subscript` (`sub`)                                                                                                                                                                                                                                                  | нет    | нет     |                                                                     |
-| `superscript` (`sup`)                                                                                                                                                                                                                                                | нет    | нет     |                                                                     |
-| `underline` (`u`)                                                                                                                                                                                                                                                    | нет    | нет     |                                                                     |
-| `keyboard` (`kbd`)                                                                                                                                                                                                                                                   | нет    | нет     |                                                                     |
+| `si` | нет | есть | `<span class="vl-si">`; VaultLine форматирует |
+| `eval` | нет | нет | вычисляемая роль; не поддержана |
+| `smallcaps` (`sc`) | нет | есть | капитель (`font-variant`) |
+| `subscript` (`sub`) | нет | есть | `<sub>` |
+| `superscript` (`sup`) | нет | есть | `<sup>` |
+| `underline` (`u`) | нет | есть | `<u>` |
+| `keyboard` (`kbd`) | нет | есть | `<kbd>` |
 
 ### Не охвачено ни каноном, ни плагином
 
@@ -153,9 +164,7 @@
   (+ алиасы), `mermaid` (как `:::{mermaid}`),
   `blockquote`/`pull-quote`/`epigraph`, `aside`/`sidebar`/`topic` (кроме `margin`),
   алиас `sourcecode`.
-- **Роли:** `{abbr}`, `{button}`, `{chem}`, `{del}`/`{strike}`, `{math}`,
-  `{download}`, `{si}`, `{eval}`, `{sc}`, `{sub}`, `{sup}`, `{u}`, `{kbd}`,
-  а также семейства-варианты `{cite:*}` и `{eq}`/`{prf:ref}`/`{proof:ref}`.
+- **Роли:** только `{eval}` (вычисляемая роль; сознательно не поддержана).
 
 ### Заметки
 
@@ -166,9 +175,10 @@
    `{versionadded}`/`{versionchanged}` — их в списке built-in MyST нет.
 3. **Роль `{index}`** (и одноимённая директива) в списке built-in ролей MyST не
    приводится, но поддержана и каноном, и плагином (см. `docs/vl-markdown-pure.md` §7).
-4. **Потенциально дёшево закрыть** — инлайн-роли `{sub}`, `{sup}`, `{u}`, `{kbd}`,
-   `{del}`, `{sc}`, `{abbr}` (прямое отображение в HTML + имена в резолвере ролей),
-   и алиасы `{eq}`/`{prf:ref}`/`{proof:ref}` и `{cite:*}`.
+4. **Реализовано большинство ролей:** форматирование `{sub}`/`{sup}`/`{u}`/`{kbd}`/
+   `{del}`/`{sc}`/`{abbr}`/`{si}`/`{chem}` → HTML, `{download}`/`{button}` → ссылки,
+   `{math}` → рендер Obsidian, алиасы `{eq}`/`{prf:ref}`/`{proof:ref}` и варианты
+   `{cite:*}` — через общий резолвер. Не поддержана только `{eval}`.
 
 См. также: `docs/vl-markdown-pure.md` (ядро), `docs/vl-markdown.md` (сводный
 инвентарь с маркерами `[ядро]`/`[myst]`/`[obsidian]`).

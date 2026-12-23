@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.18] — 2026-12-23
+
+### Added
+
+- **Inline roles (MyST) — all built-in roles except `{eval}`:**
+  - formatting: `{sub}`/`{subscript}`, `{sup}`/`{superscript}`, `{u}`/`{underline}`,
+    `{kbd}`/`{keyboard}`, `{del}`/`{delete}`/`{strike}`, `{sc}`/`{smallcaps}`,
+    `{abbr}`/`{abbreviation}` (`текст (расшифровка)`), `{si}`, `{chem}`/`{chemicalFormula}`;
+  - links: `{download}` (`текст <файл>`), `{button}` (`текст (url)`);
+  - `{math}` — rendered with Obsidian's math renderer;
+  - reference aliases `{eq}`, `{prf:ref}`, `{proof:ref}` (resolved like `{ref}`);
+  - citation variants `{cite:p}`, `{cite:t}`, `{cite:author}`, … (fall back to the base citation).
+- Roles work in both reading view and live preview.
+
+### Changed
+
+- Lint ignores the test vault's `.obsidian/` (installed third-party plugins).
+- Docs: `docs/vl-markdown-extras.md` — inline-roles table and the MyST compatibility
+  section updated.
+
 ## [0.2.17] — 2026-12-22
 
 ### Changed
@@ -38,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings with per-construct toggles, using declarative definitions on Obsidian 1.13+
   (`getSettingDefinitions()`) with an imperative fallback for older versions.
 
-[Unreleased]: https://github.com/RUV64/vl-markdown/compare/0.2.17...HEAD
+[Unreleased]: https://github.com/RUV64/vl-markdown/compare/0.2.18...HEAD
+[0.2.18]: https://github.com/RUV64/vl-markdown/compare/0.2.17...0.2.18
 [0.2.17]: https://github.com/RUV64/vl-markdown/compare/0.2.16...0.2.17
 [0.2.16]: https://github.com/RUV64/vl-markdown/releases/tag/0.2.16

@@ -54,12 +54,14 @@ import { planLiveBlocks, type LiveBlockPlan } from "./liveplan";
 import { renderMmdTable, tableCaption } from "./mmd-table";
 import { collectIndexTerms } from "./myst";
 import { createVLMarkdown, renderInline } from "./pipeline";
-import { applyRoles } from "./roles";
+import { simpleRoleHtml, SIMPLE_ROLE_NAMES } from "./inline-roles";
+import { applyRoles, CITE_ROLE_NAMES, CONTEXT_ROLE_NAMES, REF_ROLE_NAMES } from "./roles";
 import { parseDefines } from "./subst";
 import {
   applyXrefs,
   collectLabels,
   resolveLabel,
+  resolveLabelKind,
   unwrapBracketTags,
   xrefText,
   type LabelInfo,
@@ -77,7 +79,17 @@ const CODE_FENCE_RE = /^\s*(`{3,}|~{3,})/;
 const XREF_RE = /\[#\s*([^\]]+?)\s*\]/g;
 /** `![alt](data:image/…![[file]]…)` — Obsidian рисует такую картинку «битой». */
 const DATA_URI_RE = /!\[([^\]]*)\]\((data:image\/[^)\n]+)\)/g;
-const ROLE_RE = /\{(ref|numref|term|doc|cite|index)\}`([^`\n]+)`/g;
+/** Все известные роли; длинные имена — раньше коротких (`cite:p` до `cite`). */
+const ROLE_NAME_ALT = [
+  ...REF_ROLE_NAMES,
+  ...CITE_ROLE_NAMES,
+  ...CONTEXT_ROLE_NAMES,
+  ...SIMPLE_ROLE_NAMES,
+]
+  .sort((a, b) => b.length - a.length)
+  .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("|");
+const ROLE_RE = new RegExp("\\{(" + ROLE_NAME_ALT + ")\\}`([^`\\n]+)`", "g");
 
 /** Общий контекст live-preview (не зависит от конкретного виджета). */
 interface LiveBase {
@@ -532,30 +544,43 @@ function isEditing(state: EditorState, from: number, to: number): boolean {
 
 /** HTML инлайн-роли (`{ref}`…``, `{term}`…`` …) и строка метки для перехода. */
 function roleInline(role: string, target: string, labels: LabelMap): { html: string; line: number | null } {
+  const simple = simpleRoleHtml(role, target);
+  if (simple !== null) return { html: simple, line: null };
+
   const m = /^(.*?)\s*<([^<>]+)>\s*$/.exec(target);
   const display = (m ? m[1].trim() || m[2].trim() : target).trim();
   const value = (m ? m[2].trim() : target).trim();
+
+  if (REF_ROLE_NAMES.includes(role)) {
+    const kind =
+      role === "eq" ? "eq" : role.startsWith("prf") || role.startsWith("proof") ? "prf" : undefined;
+    const info = resolveLabelKind(labels, value, kind);
+    const text = info ? xrefText(info.kind, info.num) : display;
+    return {
+      html: `<a class="vl-xref${info ? "" : " vl-xref-missing"}">${escapeHtml(text)}</a>`,
+      line: info?.line ?? null,
+    };
+  }
+  if (CITE_ROLE_NAMES.includes(role)) {
+    return { html: `<cite class="vl-cite" data-cite-key="${escapeHtml(value)}">${escapeHtml(display)}</cite>`, line: null };
+  }
+
   switch (role) {
-    case "ref":
-    case "numref": {
-      const info = resolveLabel(labels, value);
-      const text = info ? xrefText(info.kind, info.num) : display;
-      return {
-        html: `<a class="vl-xref${info ? "" : " vl-xref-missing"}">${escapeHtml(text)}</a>`,
-        line: info?.line ?? null,
-      };
-    }
     case "term":
       return { html: `<span class="vl-term" data-term="${escapeHtml(value)}">${escapeHtml(display)}</span>`, line: null };
     case "doc":
       return { html: `<span class="vl-doc" data-doc="${escapeHtml(value)}">${escapeHtml(display)}</span>`, line: null };
-    case "cite":
-      return { html: `<cite class="vl-cite" data-cite-key="${escapeHtml(value)}">${escapeHtml(display)}</cite>`, line: null };
     case "index":
       return {
         html: `<span class="vl-index-mark" id="vlidx-${escapeHtml(indexSlug(value))}" data-term="${escapeHtml(value)}">${escapeHtml(display)}</span>`,
         line: null,
       };
+    case "math":
+      try {
+        return { html: renderMath(value, false).outerHTML, line: null };
+      } catch {
+        return { html: `<code class="vl-math-role">${escapeHtml(value)}</code>`, line: null };
+      }
     default:
       return { html: escapeHtml(display), line: null };
   }

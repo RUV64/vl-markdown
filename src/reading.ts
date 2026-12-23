@@ -44,12 +44,13 @@ import {
   type TableBlockRange,
 } from "./render/mmd-table";
 import { createVLMarkdown, renderInline } from "./render/pipeline";
-import { applyRoles } from "./render/roles";
+import { SIMPLE_ROLE_NAMES, simpleRoleHtml } from "./render/inline-roles";
+import { applyRoles, CITE_ROLE_NAMES, REF_ROLE_NAMES, type RoleRenderer } from "./render/roles";
 import { parseDefines, resolveSubstitutions } from "./render/subst";
 import {
   applyXrefs,
   collectLabels,
-  resolveLabel,
+  resolveLabelKind,
   unwrapBracketTags,
   xrefText,
   type LabelInfo,
@@ -65,10 +66,10 @@ const norm = (s: string | null | undefined): string => (s ?? "").replace(/\s+/g,
 /** Короткий фрагмент для журнала диагностики. */
 const clip = (s: string, n = 80): string => norm(s).slice(0, n);
 
-function xrefRoleNode(target: string, labels: LabelMap, doc: Document): Node {
+function xrefRoleNode(target: string, labels: LabelMap, doc: Document, kind?: string): Node {
   const m = /^(.*?)\s*<([^<>]+)>\s*$/.exec(target);
   const value = m ? m[2].trim() : target;
-  const info = resolveLabel(labels, value);
+  const info = resolveLabelKind(labels, value, kind);
   const text = info ? xrefText(info.kind, info.num) : value;
   const cls = info ? "vl-xref" : "vl-xref vl-xref-missing";
   return makeEl(doc, "a", { class: cls, href: `#${value}` }, text);
@@ -494,20 +495,35 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
 
     await step("attributes", () => applyInlineAttributes(el));
 
-    const roles = {
-      ref: (t: string, d: Document) => xrefRoleNode(t, labels, d),
-      numref: (t: string, d: Document) => xrefRoleNode(t, labels, d),
-      term: (t: string, d: Document) => termNode(t, d),
-      doc: (t: string, d: Document) => docNode(t, d),
-      index: s.enableIndex ? (t: string, d: Document) => indexTermNode(t, d) : undefined,
-      cite: citeState
-        ? (t: string, d: Document) => {
-            const m = /^(.*?)\s*<([^<>]+)>\s*$/.exec(t);
-            const key = (m ? m[2].trim() : t).split(",")[0].trim();
-            return citationNode(key, citeState, d);
-          }
-        : undefined,
-    } as Record<string, (target: string, doc: Document) => Node | null>;
+    const cs = citeState;
+    const citeHandler: RoleRenderer | undefined = cs
+      ? (t, d) => {
+          const m = /^(.*?)\s*<([^<>]+)>\s*$/.exec(t);
+          const key = (m ? m[2].trim() : t).split(",")[0].trim();
+          return citationNode(key, cs, d);
+        }
+      : undefined;
+
+    const roles: Record<string, RoleRenderer> = {};
+    for (const name of REF_ROLE_NAMES) {
+      const kind =
+        name === "eq" ? "eq" : name.startsWith("prf") || name.startsWith("proof") ? "prf" : undefined;
+      roles[name] = (t, d) => xrefRoleNode(t, labels, d, kind);
+    }
+    roles.term = (t, d) => termNode(t, d);
+    roles.doc = (t, d) => docNode(t, d);
+    if (s.enableIndex) roles.index = (t, d) => indexTermNode(t, d);
+    if (citeHandler) for (const name of CITE_ROLE_NAMES) roles[name] = citeHandler;
+    for (const name of SIMPLE_ROLE_NAMES) {
+      roles[name] = (t, d) => htmlFragment(d, simpleRoleHtml(name, t) ?? "");
+    }
+    roles.math = (t, d) => {
+      try {
+        return renderMath(t.trim(), false);
+      } catch {
+        return makeEl(d, "code", { class: "vl-math-role" }, t.trim());
+      }
+    };
 
     await step("roles", () => applyRoles(el, roles));
 

@@ -1,6 +1,6 @@
 {
   "name": "obsidian-vl-markdown",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "packageManager": "pnpm@12.30.1",
   "description": "VL Markdown for Obsidian: render VaultLine constructs (MultiMarkdown tables, page break ///, columns, fenced divs, math, attributes) in reading view and live preview",
   "author": "Yuri Rodionov",
