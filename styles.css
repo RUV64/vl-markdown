@@ -321,6 +321,98 @@
   font-size: 0.9em;
 }
 
+/* blockquote / epigraph / pull-quote. */
+.vl-blockquote {
+  border-left: 3px solid var(--background-modifier-border);
+  margin: 0.8em 0;
+  padding-left: 0.8em;
+}
+.vl-pull-quote {
+  font-size: 1.1em;
+  font-style: italic;
+}
+.vl-attribution {
+  color: var(--text-muted);
+  font-size: 0.9em;
+  font-style: normal;
+}
+.vl-attribution::before {
+  content: "— ";
+}
+
+/* aside / sidebar / topic. */
+.vl-aside {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  padding: 0.5em 0.8em;
+  margin: 0.6em 0;
+  background: var(--background-secondary-alt);
+}
+.vl-aside-sidebar {
+  float: right;
+  width: 14em;
+  margin-left: 1em;
+}
+.vl-aside-title {
+  font-weight: 600;
+  margin-bottom: 0.3em;
+}
+
+/* {code} с нумерацией строк. */
+.vl-code {
+  margin: 1em 0;
+}
+.vl-code-caption {
+  font-style: italic;
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+.vl-code-numbered ol {
+  margin: 0;
+  padding-left: 3em;
+  font-family: var(--font-monospace);
+  font-size: var(--font-smaller);
+  background: var(--background-primary-alt);
+  border-radius: 4px;
+  overflow-x: auto;
+}
+.vl-code-numbered li {
+  white-space: pre;
+}
+.vl-code-numbered li.vl-line-hl {
+  background: var(--text-highlight-bg);
+}
+
+/* {csv-table}. */
+.vl-csv-table {
+  border-collapse: collapse;
+  margin: 1em 0;
+  width: 100%;
+}
+.vl-csv-table th,
+.vl-csv-table td {
+  border: 1px solid var(--background-modifier-border);
+  padding: 0.3em 0.6em;
+}
+.vl-align-center { text-align: center; }
+.vl-align-right { text-align: right; }
+.vl-align-left { text-align: left; }
+
+/* {toc}. */
+.vl-toc {
+  border-left: 3px solid var(--background-modifier-border);
+  padding-left: 0.8em;
+  margin: 0.6em 0;
+}
+.vl-toc-title {
+  font-weight: 600;
+}
+
+/* {mermaid}. */
+.vl-mermaid {
+  margin: 1em 0;
+}
+
 /* Live preview: MyST-блок с кнопкой-конструкцией (по наведению). */
 .vl-block {
   position: relative;

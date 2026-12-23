@@ -29,6 +29,12 @@
 | `{margin}` | блок на боковом поле (вынос на поля) |
 | `{table}` / `{list-table}` | таблица с подписью `{#tbl:…}` (list-table — из списка) |
 | `{code-block}` | листинг с подписью/языком `{#lst:…}` |
+| `{code}` / `{sourcecode}` | алиасы `{code-block}`; `:filename:` / `:linenos:` / `:emphasize-lines:` |
+| `{blockquote}` / `{epigraph}` / `{pull-quote}` | цитата с атрибуцией (`-- Автор`, `:source:`/`:page:`/`:url:`) |
+| `{aside}` / `{sidebar}` / `{topic}` | боковой блок (aside) с необязательным заголовком |
+| `{mermaid}` | диаграмма Mermaid |
+| `{csv-table}` | таблица из CSV (`:delim:`, `:header-rows:`, `:align:`) |
+| `{toc}` / `{toctree}` / `{contents}` | оглавление по заголовкам заметки (page/section) |
 | `{epigraph}` / `{quote}` | цитата с атрибуцией (`:source:`/`:page:`/`:url:`) |
 | `{redact}` / `{redacted}` | вырезание контента по изданиям (`:except:`, `:marker:`) |
 | `{glossary}` | печатный глоссарий (`dl`) |
@@ -116,12 +122,12 @@
 | MyST                                                                                                                 | Канон    | Плагин   | Примечание                                                                                                |
 | -------------------------------------------------------------------------------------------------------------------- | -------- | -------- | --------------------------------------------------------------------------------------------------------- |
 | `admonition` (+ `attention`, `caution`, `danger`, `error`, `important`, `hint`, `note`, `seealso`, `tip`, `warning`) | есть     | есть     | именованные выноски — в `ADMONITION_NAMES`                                                                |
-| `aside` (`margin`, `sidebar`, `topic`)                                                                               | частично | частично | реализован только `{margin}`; `sidebar`/`topic` не поддержаны                                             |
+| `aside` (`margin`, `sidebar`, `topic`) | частично | есть | реализованы `aside`/`sidebar`/`topic` (+ `{margin}`) |
 | `bibliography`                                                                                                       | есть     | есть     |                                                                                                           |
-| `blockquote` (`epigraph`, `pull-quote`)                                                                              | частично | частично | `{quote}` → callout; атрибуция `:source:`/`:page:` не строится; `{epigraph}`/`{pull-quote}` не поддержаны |
-| `code` (`code-block`, `sourcecode`)                                                                                  | есть     | частично | есть `code-block`/`code`/`code-cell`; алиас `sourcecode` не поддержан                                     |
+| `blockquote` (`epigraph`, `pull-quote`) | частично | есть | цитата + атрибуция (`-- …`, `:source:`/`:page:`/`:url:`) |
+| `code` (`code-block`, `sourcecode`) | есть | есть | `code`/`code-block`/`code-cell`/`sourcecode`; `:caption:`/`:filename:`/`:linenos:`/`:emphasize-lines:` |
 | `code-cell`                                                                                                          | нет      | есть     | в каноне нет; плагин рисует как листинг                                                                   |
-| `csv-table`                                                                                                          | нет      | нет      |                                                                                                           |
+| `csv-table` | нет | есть | CSV → таблица (`:delim:`/`:header:`/`:header-rows:`/`:align:`) |
 | `dropdown`                                                                                                           | нет      | частично | плагин отдаёт callout, а не `<details>` и не `:open:`                                                     |
 | `embed`                                                                                                              | нет      | нет      |                                                                                                           |
 | `figure`                                                                                                             | есть     | есть     |                                                                                                           |
@@ -130,12 +136,12 @@
 | `image`                                                                                                              | есть     | есть     |                                                                                                           |
 | `include` (`literalinclude`)                                                                                         | есть     | есть     |                                                                                                           |
 | `list-table`                                                                                                         | есть     | есть     |                                                                                                           |
-| `math` | есть | есть | |
+| `math`                                                                                                               | есть     | есть     |                                                                                                           |
 | `mdast`                                                                                                              | нет      | нет      |                                                                                                           |
-| `mermaid`                                                                                                            | есть     | нет      | ядро понимает ` ```mermaid `; директива `:::{mermaid}` — заглушка                                         |
+| `mermaid` | есть | есть | `:::{mermaid}` → блок `mermaid` (рисует Obsidian) |
 | `myst`                                                                                                               | нет      | нет      | интерактивный редактор MyST                                                                               |
 | `table`                                                                                                              | есть     | есть     |                                                                                                           |
-| `toc` (`tableofcontents`, `table-of-contents`, `toctree`, `contents`)                                                | нет      | нет      |                                                                                                           |
+| `toc` (`tableofcontents`, `toctree`, `contents`) | нет | частично | page/section — по заголовкам заметки; project/children — при сборке |
 
 ### Роли
 
@@ -161,10 +167,9 @@
 
 ### Не охвачено ни каноном, ни плагином
 
-- **Директивы:** `csv-table`, `embed`, `iframe`, `mdast`, `myst`, `toc`
-  (+ алиасы), `mermaid` (как `:::{mermaid}`),
-  `blockquote`/`pull-quote`/`epigraph`, `aside`/`sidebar`/`topic` (кроме `margin`),
-  алиас `sourcecode`.
+- **Директивы:** полностью — `embed`, `iframe`, `mdast`, `myst` (интерактивный);
+  частично — `dropdown` (отдаётся callout), `toc` в контекстах `project`/`children`
+  (нужен сайт-контекст сборки).
 - **Роли:** только `{eval}` (вычисляемая роль; сознательно не поддержана).
 
 ### Заметки
@@ -180,6 +185,9 @@
    `{del}`/`{sc}`/`{abbr}`/`{si}`/`{chem}` → HTML, `{download}`/`{button}` → ссылки,
    `{math}` → рендер Obsidian, алиасы `{eq}`/`{prf:ref}`/`{proof:ref}` и варианты
    `{cite:*}` — через общий резолвер. Не поддержана только `{eval}`.
+5. **Директивы (0.2.19):** реализованы `blockquote`/`epigraph`/`pull-quote` (с
+   атрибуцией), `aside`/`sidebar`/`topic`, `code`/`sourcecode` (`:filename:`,
+   `:linenos:`, `:emphasize-lines:`), `mermaid`, `csv-table`, `toc` (page/section).
 
 См. также: `docs/vl-markdown-pure.md` (ядро), `docs/vl-markdown.md` (сводный
 инвентарь с маркерами `[ядро]`/`[myst]`/`[obsidian]`).

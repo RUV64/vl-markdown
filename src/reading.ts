@@ -215,6 +215,8 @@ function fixInternalAnchors(el: HTMLElement): void {
   const doc = el.ownerDocument;
   const selector = "a[data-href], a.internal-link, a.vl-xref, a.vl-index-ref";
   for (const a of Array.from(el.querySelectorAll<HTMLAnchorElement>(selector))) {
+    // Ссылки внутри `{toc}` — вики-ссылки `[[#…]]`: их обрабатывает сам Obsidian.
+    if (a.closest(".vl-toc")) continue;
     const target = (a.getAttribute("data-href") ?? a.getAttribute("href") ?? "").trim();
     if (!target.startsWith("#")) continue;
     // `[[#^блок-id]]` — ссылка на блок: якорь без ведущего «^».

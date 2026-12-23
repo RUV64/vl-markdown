@@ -25,10 +25,15 @@ import {
   parseDirectiveOptions,
   quoteMarkdown,
   resolveConditional,
+  truthy,
   type DirectiveOptions,
 } from "./myst";
 
-import { createDiv, createEl, createSpan } from "../util";
+import { parseBlockquote } from "./blockquote";
+import { numberedCodeHtml, parseLineSpec } from "./code-block";
+import { csvTableHtml, parseCsv, resolveDelim, type CsvParseOptions } from "./csv";
+import { collectHeadings, tocMarkdown } from "./toc";
+import { createDiv, createEl, createSpan, htmlFragment, makeEl } from "../util";
 
 export type FileReader = (name: string) => Promise<string | null>;
 
@@ -139,6 +144,140 @@ function renderIndex(ctx: DirectiveContext, target: HTMLElement): void {
   if (list) target.appendChild(list);
 }
 
+const TOC_NAMES = new Set(["toc", "tableofcontents", "table-of-contents", "toctree", "contents"]);
+
+/** `{blockquote}`/`{epigraph}`/`{pull-quote}`: цитата + атрибуция. */
+async function renderBlockquote(
+  ctx: DirectiveContext,
+  req: DirectiveRequest,
+  target: HTMLElement,
+  name: string
+): Promise<void> {
+  const doc = target.ownerDocument;
+  const { body, attribution } = parseBlockquote(req.body);
+  const o = req.options;
+  const extra = [attribution, o.source, o.page, o.url]
+    .map((s) => (s ?? "").trim())
+    .filter(Boolean)
+    .join(" · ");
+  const cls = ["vl-blockquote", name !== "blockquote" ? `vl-${name}` : "", (o.class ?? "").trim()]
+    .filter(Boolean)
+    .join(" ");
+  const bq = makeEl(doc, "blockquote", { class: cls });
+  const label = (o.name || o.label || "").trim();
+  if (label) bq.id = label;
+  target.appendChild(bq);
+  if (body) await render(ctx, bq, body);
+  if (extra) bq.appendChild(makeEl(doc, "footer", { class: "vl-attribution" }, extra));
+}
+
+/** `{aside}`/`{sidebar}`/`{topic}`: боковой блок с необязательным заголовком. */
+async function renderAside(
+  ctx: DirectiveContext,
+  req: DirectiveRequest,
+  target: HTMLElement,
+  name: string
+): Promise<void> {
+  const doc = target.ownerDocument;
+  const o = req.options;
+  const cls = ["vl-aside", name !== "aside" ? `vl-aside-${name}` : "", (o.class ?? "").trim()]
+    .filter(Boolean)
+    .join(" ");
+  const el = makeEl(doc, "aside", { class: cls });
+  const label = (o.name || o.label || "").trim();
+  if (label) el.id = label;
+  const title = req.arg.trim() || (o.title ?? "").trim();
+  if (title) el.appendChild(makeEl(doc, "div", { class: "vl-aside-title" }, title));
+  target.appendChild(el);
+  if (req.body.trim()) await render(ctx, el, req.body);
+}
+
+/** `{code}`/`{code-block}`/`{sourcecode}`/`{code-cell}`: листинг с опциями. */
+async function renderCodeBlock(
+  ctx: DirectiveContext,
+  req: DirectiveRequest,
+  target: HTMLElement
+): Promise<void> {
+  const doc = target.ownerDocument;
+  const o = req.options;
+  const lang = (req.arg || o.language || "text").trim();
+  const caption = (o.caption || "").trim();
+  const filename = o.filename && o.filename.trim() !== "false" ? o.filename.trim() : "";
+  const label = (o.name || o.label || "").trim();
+  const cls = (o.class || "").trim();
+  const startRaw = (o["lineno-start"] || o["number-lines"] || "").trim();
+  const linenos = truthy(o.linenos) || /^\d+$/.test(startRaw);
+  const startN = Number.parseInt(startRaw, 10);
+  const start = Number.isFinite(startN) && startN > 0 ? startN : 1;
+  const emphasize = o["emphasize-lines"] ? parseLineSpec(o["emphasize-lines"]) : new Set<number>();
+
+  if (linenos) {
+    const wrap = makeEl(doc, "figure", { class: "vl-code" });
+    if (label) wrap.id = label;
+    const capText = caption || filename;
+    if (capText) wrap.appendChild(makeEl(doc, "figcaption", { class: "vl-code-caption" }, capText));
+    wrap.appendChild(htmlFragment(doc, numberedCodeHtml(req.body, start, emphasize, cls)));
+    target.appendChild(wrap);
+    return;
+  }
+
+  const decl = label ? `{#lst:${label}}` : "";
+  const capLine = [caption, filename ? `\`${filename}\`` : "", decl].filter(Boolean).join(" ");
+  const md =
+    (capLine ? capLine + "\n\n" : "") + "```" + lang + "\n" + req.body.replace(/\n$/, "") + "\n```";
+  await render(ctx, target, md);
+}
+
+/** `{csv-table}`: таблица из CSV. */
+function renderCsvTable(req: DirectiveRequest, target: HTMLElement): void {
+  const doc = target.ownerDocument;
+  const o = req.options;
+  const parseOpts: CsvParseOptions = {
+    delim: resolveDelim(o.delim || ","),
+    quote: (o.quote || '"')[0],
+    escape: (o.escape || '"')[0],
+    keepspace: truthy(o.keepspace),
+  };
+  let rows = parseCsv(req.body, parseOpts);
+  if (o.header) rows = [...parseCsv(o.header, parseOpts), ...rows];
+  const headerRows = Number.parseInt(o["header-rows"] || "0", 10) || 0;
+  const html = csvTableHtml(rows, {
+    headerRows,
+    align: (o.align || "").trim().toLowerCase(),
+    caption: req.arg.trim(),
+    label: (o.name || o.label || "").trim(),
+    cls: (o.class || "").trim(),
+  });
+  if (!html) {
+    target.appendChild(chipBlock(doc, "csv-table", req.arg));
+    return;
+  }
+  target.appendChild(htmlFragment(doc, html));
+}
+
+/** `{toc}`/`{toctree}`/…: оглавление по заголовкам заметки (page/section). */
+async function renderToc(
+  ctx: DirectiveContext,
+  req: DirectiveRequest,
+  target: HTMLElement
+): Promise<void> {
+  const doc = target.ownerDocument;
+  const o = req.options;
+  const kind = (o.context || o.kind || "page").trim().toLowerCase();
+  const nav = makeEl(doc, "div", { class: "vl-toc" });
+  const title = req.arg.trim() || (o.title ?? "").trim();
+  if (title) nav.appendChild(makeEl(doc, "div", { class: "vl-toc-title" }, title));
+  target.appendChild(nav);
+  if (kind === "project" || kind === "children") {
+    nav.appendChild(sourceBlock(doc, "toc", kind));
+    return;
+  }
+  const depth = Number.parseInt(o.depth || o.maxdepth || "3", 10) || 3;
+  const md = tocMarkdown(collectHeadings(ctx.noteText), depth);
+  if (md) await render(ctx, nav, md);
+  else nav.appendChild(sourceBlock(doc, "toc", kind));
+}
+
 /** Рендерит директиву в `target`. Неизвестные/без данных → чип. */
 export async function renderDirective(
   ctx: DirectiveContext,
@@ -184,13 +323,8 @@ export async function renderDirective(
     return;
   }
 
-  if (name === "code-block" || name === "code" || name === "code-cell") {
-    const lang = (arg || options.language || "text").trim();
-    const caption = (options.caption || "").trim();
-    const decl = options.name ? `{#lst:${options.name}}` : "";
-    const capLine = `${caption} ${decl}`.trim();
-    const md = (capLine ? capLine + "\n\n" : "") + "```" + lang + "\n" + body.replace(/\n$/, "") + "\n```";
-    await render(ctx, target, md);
+  if (name === "code-block" || name === "code" || name === "code-cell" || name === "sourcecode") {
+    await renderCodeBlock(ctx, req, target);
     return;
   }
 
@@ -274,6 +408,35 @@ export async function renderDirective(
 
   if (name === "bibliography") {
     await renderBibliography(ctx, req, target);
+    return;
+  }
+
+  if (name === "blockquote" || name === "epigraph" || name === "pull-quote") {
+    await renderBlockquote(ctx, req, target, name);
+    return;
+  }
+
+  if (name === "aside" || name === "sidebar" || name === "topic") {
+    await renderAside(ctx, req, target, name);
+    return;
+  }
+
+  if (name === "mermaid") {
+    const label = (options.name || options.label || "").trim();
+    const wrap = makeEl(doc, "div", { class: "vl-mermaid" });
+    if (label) wrap.id = label;
+    target.appendChild(wrap);
+    await render(ctx, wrap, "```mermaid\n" + body.replace(/\n$/, "") + "\n```");
+    return;
+  }
+
+  if (name === "csv-table") {
+    renderCsvTable(req, target);
+    return;
+  }
+
+  if (TOC_NAMES.has(name)) {
+    await renderToc(ctx, req, target);
     return;
   }
 

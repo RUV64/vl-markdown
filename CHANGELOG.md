@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.19] — 2026-12-23
+
+### Added
+
+- **Directives:**
+  - `blockquote` / `epigraph` / `pull-quote` — quote with attribution (`-- Author`
+    paragraph or `:source:` / `:page:` / `:url:` options);
+  - `aside` / `sidebar` / `topic` — side box with an optional title;
+  - `code` / `code-block` / `code-cell` / `sourcecode` — `:caption:`, `:filename:`,
+    line numbers (`:linenos:` / `:lineno-start:` / `:number-lines:`) and
+    `:emphasize-lines:`;
+  - `mermaid` — rendered as a `mermaid` block (drawn by Obsidian);
+  - `csv-table` — CSV → table (`:delim:`, `:header:`, `:header-rows:`, `:align:`);
+  - `toc` / `tableofcontents` / `table-of-contents` / `toctree` / `contents` — table
+    of contents from the note headings (contexts `page` / `section`; `project` /
+    `children` need the site build).
+
+### Changed
+
+- Docs: `docs/vl-markdown-extras.md` — directive list and MyST compatibility table.
+
 ## [0.2.18] — 2026-12-23
 
 ### Added
@@ -58,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings with per-construct toggles, using declarative definitions on Obsidian 1.13+
   (`getSettingDefinitions()`) with an imperative fallback for older versions.
 
-[Unreleased]: https://github.com/RUV64/vl-markdown/compare/0.2.18...HEAD
+[Unreleased]: https://github.com/RUV64/vl-markdown/compare/0.2.19...HEAD
+[0.2.19]: https://github.com/RUV64/vl-markdown/compare/0.2.18...0.2.19
 [0.2.18]: https://github.com/RUV64/vl-markdown/compare/0.2.17...0.2.18
 [0.2.17]: https://github.com/RUV64/vl-markdown/compare/0.2.16...0.2.17
 [0.2.16]: https://github.com/RUV64/vl-markdown/releases/tag/0.2.16
