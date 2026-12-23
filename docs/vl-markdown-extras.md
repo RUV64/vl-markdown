@@ -93,7 +93,8 @@
 :::{include} _shared/terms.md#intro
 :::
 
-Термин: {index}`сеть`.
+Термин: {index}`сеть`. Формула: {math}`e^{i\pi}+1=0`.
+Вода: H{sub}`2`O, клавиши: {kbd}`Ctrl`+`C`, см. {ref}`fig:plot`.
 ```
 
 ## Совместимость с MyST
@@ -102,7 +103,7 @@
 [Directives](https://mystmd.org/guide/directives) и
 [Roles](https://mystmd.org/guide/roles). Сверялись: этот документ (расширения),
 `docs/vl-markdown-pure.md` (ядро) и реализация плагина Obsidian
-(`src/render/{myst,directives,roles,refs,chips}.ts`).
+(`src/render/{myst,directives,roles,inline-roles,refs,chips}.ts`).
 
 > **Про плагин.** Неизвестная директива не остаётся «сырой»: она превращается в
 > плейсхолдер `.vl-source-directive` («раскрывается при сборке VaultLine»). Поэтому
@@ -129,7 +130,7 @@
 | `image`                                                                                                              | есть     | есть     |                                                                                                           |
 | `include` (`literalinclude`)                                                                                         | есть     | есть     |                                                                                                           |
 | `list-table`                                                                                                         | есть     | есть     |                                                                                                           |
-| `math` | нет | есть | инлайн-формула; рендер Obsidian |
+| `math` | есть | есть | |
 | `mdast`                                                                                                              | нет      | нет      |                                                                                                           |
 | `mermaid`                                                                                                            | есть     | нет      | ядро понимает ` ```mermaid `; директива `:::{mermaid}` — заглушка                                         |
 | `myst`                                                                                                               | нет      | нет      | интерактивный редактор MyST                                                                               |
