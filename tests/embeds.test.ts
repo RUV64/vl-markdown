@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findBlockByRef, looksUnresolved, parseBlockEmbedTarget } from "../src/render/embeds";
+import {
+  findBlockByRef,
+  findSectionByLabel,
+  looksUnresolved,
+  parseBlockEmbedTarget,
+} from "../src/render/embeds";
 
 test("parseBlockEmbedTarget: Заметка#^id", () => {
   assert.deepEqual(parseBlockEmbedTarget("вложенная#^блок-вложения"), {
@@ -42,4 +47,30 @@ test("looksUnresolved: класс и текст ошибки", () => {
   assert.equal(looksUnresolved(withClass), true);
   assert.equal(looksUnresolved(withText), true);
   assert.equal(looksUnresolved(resolved), false);
+});
+
+test("findSectionByLabel: (label)= и {#sec:label}, до следующего заголовка", () => {
+  const text = [
+    "# Верх",
+    "",
+    "(intro)=",
+    "## Введение",
+    "Абзац введения.",
+    "### Подраздел",
+    "Вложенный.",
+    "",
+    "## Следующий",
+    "Не входит.",
+  ].join("\n");
+  assert.equal(
+    findSectionByLabel(text, "intro"),
+    ["## Введение", "Абзац введения.", "### Подраздел", "Вложенный."].join("\n")
+  );
+
+  const text2 = ["## Обзор {#sec:overview}", "Текст обзора.", "## Другой", "x"].join("\n");
+  assert.equal(
+    findSectionByLabel(text2, "sec:overview"),
+    ["## Обзор {#sec:overview}", "Текст обзора."].join("\n")
+  );
+  assert.equal(findSectionByLabel(text2, "нет"), null);
 });

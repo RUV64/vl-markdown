@@ -50,3 +50,46 @@ export function looksUnresolved(node: { classList: { contains(c: string): boolea
 	if (node.classList.contains("is-unresolved")) return true;
 	return /Не удалось найти|not found/i.test(node.textContent ?? "");
 }
+
+/**
+ * Секция заметки по метке: `(label)=` перед заголовком или `{#kind:label}` на
+ * самом заголовке. Возвращает markdown секции (заголовок + содержимое до
+ * следующего заголовка того же или высшего уровня). `null` — не найдено.
+ */
+export function findSectionByLabel(noteText: string, label: string): string | null {
+	const clean = label.replace(/^(sec|section):/i, "").replace(/^#/, "").trim();
+	if (!clean) return null;
+	const lines = noteText.replace(/\r\n?/g, "\n").split("\n");
+	const labelLine = new RegExp(`^\\s*\\(${escapeRe(clean)}\\)=\\s*$`);
+	const idOnHeading = new RegExp(`\\{#(?:[A-Za-z]+:)?${escapeRe(clean)}(?=[\\s}])`);
+
+	let heading = -1;
+	for (let i = 0; i < lines.length; i++) {
+		if (labelLine.test(lines[i])) {
+			for (let j = i + 1; j < lines.length; j++) {
+				if (/^#{1,6}[ \t]/.test(lines[j])) {
+					heading = j;
+					break;
+				}
+				if (lines[j].trim() && !lines[j].trimStart().startsWith("{")) break;
+			}
+			if (heading >= 0) break;
+		}
+		if (/^#{1,6}[ \t]/.test(lines[i]) && idOnHeading.test(lines[i])) {
+			heading = i;
+			break;
+		}
+	}
+	if (heading < 0) return null;
+
+	const level = /^(#+)/.exec(lines[heading])![1].length;
+	let end = lines.length;
+	for (let j = heading + 1; j < lines.length; j++) {
+		const m = /^(#{1,6})[ \t]/.exec(lines[j]);
+		if (m && m[1].length <= level) {
+			end = j;
+			break;
+		}
+	}
+	return lines.slice(heading, end).join("\n").trim() || null;
+}

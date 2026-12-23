@@ -2,8 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { csvTableHtml, parseCsv, resolveDelim } from "../src/render/csv";
+import { parseDirectiveOptions } from "../src/render/myst";
 
 const opts = { delim: ",", quote: '"', escape: '"', keepspace: false };
+
+test("csv pipeline: options + body (репро директивы)", () => {
+  const raw = ":header-rows: 1\n\nИмя,Роль\nАлиса,админ\nБоб,гость\n";
+  const { options, body } = parseDirectiveOptions(raw);
+  assert.equal(options["header-rows"], "1");
+  const rows = parseCsv(body, opts);
+  assert.equal(rows.length, 3);
+  assert.ok(csvTableHtml(rows, { headerRows: 1, align: "", caption: "", label: "", cls: "" }));
+});
 
 test("resolveDelim: tab/space/символ/по умолчанию", () => {
   assert.equal(resolveDelim("tab"), "\t");

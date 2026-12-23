@@ -15,6 +15,7 @@ import { MarkdownRenderer } from "obsidian";
 import { chipBlock } from "./chips";
 import { buildBibliography, parseBib } from "./citations";
 import { buildIndexListFromTerms } from "./index-term";
+import { findBlockByRef, findSectionByLabel, parseBlockEmbedTarget } from "./embeds";
 import {
   admonitionTitle,
   admonitionType,
@@ -278,6 +279,67 @@ async function renderToc(
   else nav.appendChild(sourceBlock(doc, "toc", kind));
 }
 
+/** `{dropdown}` и admonition с `:class: dropdown`: `<details>`/`<summary>`. */
+async function renderDropdown(
+  ctx: DirectiveContext,
+  req: DirectiveRequest,
+  target: HTMLElement,
+  title: string
+): Promise<void> {
+  const doc = target.ownerDocument;
+  const o = req.options;
+  const cls = ["vl-dropdown", (o.class ?? "").trim()].filter(Boolean).join(" ");
+  const details = makeEl(doc, "details", { class: cls });
+  if (truthy(o.open)) details.setAttribute("open", "");
+  const label = (o.name || o.label || "").trim();
+  if (label) details.id = label;
+  details.appendChild(makeEl(doc, "summary", { class: "vl-dropdown-summary" }, title || "Подробнее"));
+  target.appendChild(details);
+  if (req.body.trim()) await render(ctx, details, req.body);
+}
+
+/**
+ * `{embed}` — трансклюзия узла. В просмотрщике разрешаем то, что можно разрешить
+ * локально: блок `^id` (`Note#^id` / `#^id`) и секцию по метке (`sec:label`,
+ * `(label)=`). Прочее (узлы проекта) — плейсхолдер сборки.
+ */
+async function renderEmbed(
+  ctx: DirectiveContext,
+  req: DirectiveRequest,
+  target: HTMLElement
+): Promise<void> {
+  const doc = target.ownerDocument;
+  const o = req.options;
+  const arg = req.arg.trim();
+  const wrap = makeEl(doc, "div", { class: "vl-embed" });
+  const label = (o.name || o.label || "").trim();
+  if (label) wrap.id = label;
+
+  const block = parseBlockEmbedTarget(arg);
+  if (block) {
+    let text = ctx.noteText;
+    if (block.note) {
+      const read = await ctx.readFile(block.note);
+      if (read != null) text = read;
+    }
+    const found = findBlockByRef(text, block.id);
+    if (found != null) {
+      target.appendChild(wrap);
+      await render(ctx, wrap, found);
+      return;
+    }
+  }
+
+  const section = findSectionByLabel(ctx.noteText, arg);
+  if (section) {
+    target.appendChild(wrap);
+    await render(ctx, wrap, section);
+    return;
+  }
+
+  target.appendChild(sourceBlock(doc, "embed", arg));
+}
+
 /** Рендерит директиву в `target`. Неизвестные/без данных → чип. */
 export async function renderDirective(
   ctx: DirectiveContext,
@@ -293,8 +355,12 @@ export async function renderDirective(
   }
 
   if (ADMONITION_NAMES.has(name)) {
-    const type = admonitionType(name, options);
     const title = admonitionTitle(name, arg);
+    if ((options.class ?? "").split(/\s+/).includes("dropdown")) {
+      await renderDropdown(ctx, req, target, title);
+      return;
+    }
+    const type = admonitionType(name, options);
     const head = title ? `> [!${type}] ${title}\n` : `> [!${type}]\n`;
     await render(ctx, target, head + quoteMarkdown(body));
     return;
@@ -437,6 +503,16 @@ export async function renderDirective(
 
   if (TOC_NAMES.has(name)) {
     await renderToc(ctx, req, target);
+    return;
+  }
+
+  if (name === "dropdown") {
+    await renderDropdown(ctx, req, target, req.arg.trim() || (options.title ?? "").trim());
+    return;
+  }
+
+  if (name === "embed") {
+    await renderEmbed(ctx, req, target);
     return;
   }
 

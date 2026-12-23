@@ -162,12 +162,32 @@ const app = {
 function sections(text) {
 	const lines = text.split("\n");
 	const out = [];
+	const push = (start, endExclusive) => {
+		if (endExclusive > start) {
+			out.push({
+				lineStart: start,
+				lineEnd: endExclusive - 1,
+				text: lines.slice(start, endExclusive).join("\n"),
+			});
+		}
+	};
 	let start = 0;
-	for (let i = 0; i <= lines.length; i++) {
-		if (i !== lines.length && lines[i].trim() !== "") continue;
-		if (i > start) out.push({ lineStart: start, lineEnd: i - 1, text: lines.slice(start, i).join("\n") });
+	let fence = null; // открытый код-фенс ``` / ~~~
+	// Obsidian не разрывает код-блок по пустым строкам внутри — не разрываем и мы.
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i];
+		const fm = /^\s*(`{3,}|~{3,})/.exec(line);
+		if (fm) {
+			const ch = fm[1][0];
+			const len = fm[1].length;
+			if (fence === null) fence = { ch, len };
+			else if (ch === fence.ch && len >= fence.len) fence = null;
+		}
+		if (line.trim() !== "" || fence !== null) continue;
+		push(start, i);
 		start = i + 1;
 	}
+	push(start, lines.length);
 	return out;
 }
 
@@ -189,6 +209,14 @@ const MARKERS = {
 	"vl-label": /vl-label/g,
 	"vl-index-list": /vl-index-list/g,
 	"vl-source-directive": /vl-source-directive/g,
+	"vl-toc": /vl-toc/g,
+	"vl-dropdown": /vl-dropdown/g,
+	"vl-csv-table": /vl-csv-table/g,
+	"vl-blockquote": /vl-blockquote/g,
+	"vl-aside": /vl-aside/g,
+	"vl-embed": /vl-embed/g,
+	"vl-kbd": /vl-kbd/g,
+	"vl-code-numbered": /vl-code-numbered/g,
 	"data-uri": /src="data:image/g,
 };
 

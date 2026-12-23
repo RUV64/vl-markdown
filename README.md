@@ -3,17 +3,17 @@
 **English** · [Русский](#русская-версия)
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A51.4.0-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.2.19-blue)](manifest.json)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue)](manifest.json)
 [![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A524-339933?logo=node.js&logoColor=white)](.nvmrc)
 
 An Obsidian plugin that renders **VL Markdown Pure** constructs
-([`docs/vl-markdown-pure.md`](docs/vl-markdown-pure.md)) that Obsidian doesn't
+([VL Markdown Pure — рекомендованный диалект](docs/vl-markdown-pure.md)) that Obsidian doesn't
 support out of the box — so the author sees the document the same way VaultLine
 builds it. Preview only; building and printing stay in VaultLine.
 
-Design and scope: [`docs/vl-markdown-plugin.md`](docs/vl-markdown-plugin.md).
+Design and scope: [Плагин Obsidian `vl-markdown` — реализация VL Markdown Pure](docs/vl-markdown-plugin.md).
 
 ## Features
 
@@ -175,6 +175,8 @@ Details: [`.github/workflows/howto.md`](.github/workflows/howto.md) and
 - [`docs/vl-markdown-plugin-review.md`](docs/vl-markdown-plugin-review.md) —
   comparison against the spec and the R0–R6 plan.
 - [`docs/test-vault/`](docs/test-vault/) — the test vault with a checklist.
+- [`docs/myst-example.md`](docs/myst-example.md) — an example document with every
+  supported MyST construct.
 
 ## License
 
@@ -268,7 +270,7 @@ Obsidian, — чтобы автор видел документ так же, к�
 ### Установка
 
 Публикация в каталоге Obsidian Community Plugins готовится
-([`docs/community-plugins-submission.md`](docs/community-plugins-submission.md));
+([Публикация в Obsidian Community](docs/community-plugins-submission.md));
 до её появления плагин ставится одним из способов ниже.
 
 **Через BRAT (бета-канал).** 1. Установить плагин
@@ -323,15 +325,15 @@ pnpm run submission:check  # проверка готовности к катал
   Release.
 
 Подробности: [`.github/workflows/howto.md`](.github/workflows/howto.md) и
-[`docs/community-plugins-submission.md`](docs/community-plugins-submission.md).
+[Публикация в Obsidian Community](docs/community-plugins-submission.md).
 
 ### Документация для разработки
 
-- [`KNOWLEDGE.md`](KNOWLEDGE.md) — база знаний: архитектура, особенности DOM
+- [База знаний: плагин Obsidian «VL Markdown» (`vl-markdown`)](KNOWLEDGE.md) — база знаний: архитектура, особенности DOM
   Obsidian, диагностика и журнал шагов, ограничения, история версий.
-- [`docs/vl-markdown-plugin-plan.md`](docs/vl-markdown-plugin-plan.md) — план
+- [План работ: плагин Obsidian `vl-markdown` (следующий этап)](docs/vl-markdown-plugin-plan.md) — план
   следующего этапа (P1–P11).
-- [`docs/vl-markdown-plugin-review.md`](docs/vl-markdown-plugin-review.md) — сверка
+- [Плагин `vl-markdown`: сверка со спекой, расхождения и план](docs/vl-markdown-plugin-review.md) — сверка
   со спекой и план R0–R6.
 - [`docs/test-vault/`](docs/test-vault/) — тестовый vault с чек-листом.
 

@@ -35,6 +35,8 @@
 | `{mermaid}` | диаграмма Mermaid |
 | `{csv-table}` | таблица из CSV (`:delim:`, `:header-rows:`, `:align:`) |
 | `{toc}` / `{toctree}` / `{contents}` | оглавление по заголовкам заметки (page/section) |
+| `{dropdown}` | раскрывающийся блок (`<details>`, `:open:`) |
+| `{embed}` | трансклюзия узла (блок `^id`, секция по метке) |
 | `{epigraph}` / `{quote}` | цитата с атрибуцией (`:source:`/`:page:`/`:url:`) |
 | `{redact}` / `{redacted}` | вырезание контента по изданиям (`:except:`, `:marker:`) |
 | `{glossary}` | печатный глоссарий (`dl`) |
@@ -99,10 +101,17 @@
 :::{include} _shared/terms.md#intro
 :::
 
+:::{note}
+Выноска MyST (требует `extras`).
+:::
+
+:::{include} _shared/terms.md#intro
+:::
 Термин: {index}`сеть`. Формула: {math}`e^{i\pi}+1=0`.
 Вода: H{sub}`2`O, клавиши: {kbd}`Ctrl`+`C`, см. {ref}`fig:plot`.
 ```
-
+Термин: {index}`сеть`. Формула: {math}`e^{i\pi}+1=0`.
+Вода: H{sub}`2`O, клавиши: {kbd}`Ctrl`+`C`, см. {ref}`fig:plot`.
 ## Совместимость с MyST
 
 Сверка с **built-in** директивами и ролями MyST. Источники списков —
@@ -128,8 +137,8 @@
 | `code` (`code-block`, `sourcecode`) | есть | есть | `code`/`code-block`/`code-cell`/`sourcecode`; `:caption:`/`:filename:`/`:linenos:`/`:emphasize-lines:` |
 | `code-cell`                                                                                                          | нет      | есть     | в каноне нет; плагин рисует как листинг                                                                   |
 | `csv-table` | нет | есть | CSV → таблица (`:delim:`/`:header:`/`:header-rows:`/`:align:`) |
-| `dropdown`                                                                                                           | нет      | частично | плагин отдаёт callout, а не `<details>` и не `:open:`                                                     |
-| `embed`                                                                                                              | нет      | нет      |                                                                                                           |
+| `dropdown` | нет | есть | `<details>`/`<summary>`; `:open:`; и admonition с `:class: dropdown` |
+| `embed` | нет | частично | блок `^id` и секция по метке — локально; узлы проекта — при сборке |
 | `figure`                                                                                                             | есть     | есть     |                                                                                                           |
 | `glossary`                                                                                                           | есть     | есть     |                                                                                                           |
 | `iframe`                                                                                                             | нет      | нет      |                                                                                                           |
@@ -167,9 +176,9 @@
 
 ### Не охвачено ни каноном, ни плагином
 
-- **Директивы:** полностью — `embed`, `iframe`, `mdast`, `myst` (интерактивный);
-  частично — `dropdown` (отдаётся callout), `toc` в контекстах `project`/`children`
-  (нужен сайт-контекст сборки).
+- **Директивы:** полностью — `iframe`, `mdast`, `myst` (интерактивный); частично —
+  `embed` (блок `^id` и секция по метке — локально, узлы проекта — сборка),
+  `toc` (контексты `project`/`children`).
 - **Роли:** только `{eval}` (вычисляемая роль; сознательно не поддержана).
 
 ### Заметки
@@ -188,6 +197,9 @@
 5. **Директивы (0.2.19):** реализованы `blockquote`/`epigraph`/`pull-quote` (с
    атрибуцией), `aside`/`sidebar`/`topic`, `code`/`sourcecode` (`:filename:`,
    `:linenos:`, `:emphasize-lines:`), `mermaid`, `csv-table`, `toc` (page/section).
+6. **Директивы (1.0.0):** `dropdown` — настоящий `<details>` (`:open:`; и admonition
+   с `:class: dropdown`), `embed` — трансклюзия блока `^id` / секции по метке
+   локально (узлы проекта — при сборке).
 
 См. также: `docs/vl-markdown-pure.md` (ядро), `docs/vl-markdown.md` (сводный
 инвентарь с маркерами `[ядро]`/`[myst]`/`[obsidian]`).

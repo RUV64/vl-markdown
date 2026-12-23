@@ -413,6 +413,25 @@
   margin: 1em 0;
 }
 
+/* {dropdown} и admonition с `:class: dropdown`. */
+.vl-dropdown {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  padding: 0.3em 0.6em;
+  margin: 0.6em 0;
+}
+.vl-dropdown > .vl-dropdown-summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* {embed}. */
+.vl-embed {
+  border-left: 3px solid var(--background-modifier-border);
+  padding-left: 0.8em;
+  margin: 0.6em 0;
+}
+
 /* Live preview: MyST-блок с кнопкой-конструкцией (по наведению). */
 .vl-block {
   position: relative;

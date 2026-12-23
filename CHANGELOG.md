@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-23
+
+First stable release. All MyST built-in roles and directives are covered except
+`{eval}`, `{iframe}`, `{mdast}` and `{myst}` (interactive).
+
+### Added
+
+- `{dropdown}` — real `<details>` / `<summary>` (`:open:`; also implied by
+  `:class: dropdown` on an admonition).
+- `{embed}` — transclude a block `^id` or a section by label (locally); project
+  nodes fall back to a build-time placeholder.
+- `docs/myst-example.md` — an example document with every supported construct.
+
+### Changed
+
+- Docs: `docs/vl-markdown-extras.md` — MyST compatibility (roles and directives).
+
 ## [0.2.19] — 2026-12-23
 
 ### Added
@@ -79,7 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings with per-construct toggles, using declarative definitions on Obsidian 1.13+
   (`getSettingDefinitions()`) with an imperative fallback for older versions.
 
-[Unreleased]: https://github.com/RUV64/vl-markdown/compare/0.2.19...HEAD
+[Unreleased]: https://github.com/RUV64/vl-markdown/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/RUV64/vl-markdown/compare/0.2.19...1.0.0
 [0.2.19]: https://github.com/RUV64/vl-markdown/compare/0.2.18...0.2.19
 [0.2.18]: https://github.com/RUV64/vl-markdown/compare/0.2.17...0.2.18
 [0.2.17]: https://github.com/RUV64/vl-markdown/compare/0.2.16...0.2.17
