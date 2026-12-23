@@ -95,57 +95,57 @@
 
 > **Про плагин.** Неизвестная директива не остаётся «сырой»: она превращается в
 > плейсхолдер `.vl-source-directive` («раскрывается при сборке VaultLine»). Поэтому
-> «🔴 не охвачено» здесь = «содержимое не строится, вместо него — заглушка».
+> «нет» здесь = «содержимое не строится, вместо него — заглушка».
 
-Легенда: 🟢 рендерится · 🟡 частично (алиас / упрощение / заглушка) · 🔴 нет.
+Легенда: **есть** — рендерится/поддержано; **частично** — алиас, упрощение или заглушка; **нет** — не поддержано.
 
 ### Директивы
 
-| MyST | Канон | Плагин | Примечание |
-|---|---|---|---|
-| `admonition` (+ `attention`, `caution`, `danger`, `error`, `important`, `hint`, `note`, `seealso`, `tip`, `warning`) | 🟢 | 🟢 | именованные выноски — в `ADMONITION_NAMES` |
-| `aside` (`margin`, `sidebar`, `topic`) | 🟡 | 🟡 | реализован только `{margin}`; `sidebar`/`topic` не поддержаны |
-| `bibliography` | 🟢 | 🟢 | |
-| `blockquote` (`epigraph`, `pull-quote`) | 🟡 | 🟡 | `{quote}` → callout; атрибуция `:source:`/`:page:` не строится; `{epigraph}`/`{pull-quote}` не поддержаны |
-| `code` (`code-block`, `sourcecode`) | 🟢 | 🟡 | есть `code-block`/`code`/`code-cell`; алиас `sourcecode` не поддержан |
-| `code-cell` | 🔴 | 🟢 | в каноне нет; плагин рисует как листинг |
-| `csv-table` | 🔴 | 🔴 | |
-| `dropdown` | 🔴 | 🟡 | плагин отдаёт callout, а не `<details>` и не `:open:` |
-| `embed` | 🔴 | 🔴 | |
-| `figure` | 🟢 | 🟢 | |
-| `glossary` | 🟢 | 🟢 | |
-| `iframe` | 🔴 | 🔴 | |
-| `image` | 🟢 | 🟢 | |
-| `include` (`literalinclude`) | 🟢 | 🟢 | |
-| `list-table` | 🟢 | 🟢 | |
-| `math` | 🟢 | 🟢 | |
-| `mdast` | 🔴 | 🔴 | |
-| `mermaid` | 🟢 | 🔴 | ядро понимает ` ```mermaid `; директива `:::{mermaid}` — заглушка |
-| `myst` | 🔴 | 🔴 | интерактивный редактор MyST |
-| `table` | 🟢 | 🟢 | |
-| `toc` (`tableofcontents`, `table-of-contents`, `toctree`, `contents`) | 🔴 | 🔴 | |
+| MyST                                                                                                                 | Канон | Плагин | Примечание                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | ----- | ------ | --------------------------------------------------------------------------------------------------------- |
+| `admonition` (+ `attention`, `caution`, `danger`, `error`, `important`, `hint`, `note`, `seealso`, `tip`, `warning`) | есть    | есть     | именованные выноски — в `ADMONITION_NAMES`                                                                |
+| `aside` (`margin`, `sidebar`, `topic`)                                                                               | частично    | частично     | реализован только `{margin}`; `sidebar`/`topic` не поддержаны                                             |
+| `bibliography`                                                                                                       | есть    | есть     |                                                                                                           |
+| `blockquote` (`epigraph`, `pull-quote`)                                                                              | частично    | частично     | `{quote}` → callout; атрибуция `:source:`/`:page:` не строится; `{epigraph}`/`{pull-quote}` не поддержаны |
+| `code` (`code-block`, `sourcecode`)                                                                                  | есть    | частично     | есть `code-block`/`code`/`code-cell`; алиас `sourcecode` не поддержан                                     |
+| `code-cell`                                                                                                          | нет    | есть     | в каноне нет; плагин рисует как листинг                                                                   |
+| `csv-table`                                                                                                          | нет    | нет     |                                                                                                           |
+| `dropdown`                                                                                                           | нет    | частично     | плагин отдаёт callout, а не `<details>` и не `:open:`                                                     |
+| `embed`                                                                                                              | нет    | нет     |                                                                                                           |
+| `figure`                                                                                                             | есть    | есть     |                                                                                                           |
+| `glossary`                                                                                                           | есть    | есть     |                                                                                                           |
+| `iframe`                                                                                                             | нет    | нет     |                                                                                                           |
+| `image`                                                                                                              | есть    | есть     |                                                                                                           |
+| `include` (`literalinclude`)                                                                                         | есть    | есть     |                                                                                                           |
+| `list-table`                                                                                                         | есть    | есть     |                                                                                                           |
+| `math`                                                                                                               | есть    | есть     |                                                                                                           |
+| `mdast`                                                                                                              | нет    | нет     |                                                                                                           |
+| `mermaid`                                                                                                            | есть    | нет     | ядро понимает ` ```mermaid `; директива `:::{mermaid}` — заглушка                                         |
+| `myst`                                                                                                               | нет    | нет     | интерактивный редактор MyST                                                                               |
+| `table`                                                                                                              | есть    | есть     |                                                                                                           |
+| `toc` (`tableofcontents`, `table-of-contents`, `toctree`, `contents`)                                                | нет    | нет     |                                                                                                           |
 
 ### Роли
 
-| MyST | Канон | Плагин | Примечание |
-|---|---|---|---|
-| `abbreviation` (`abbr`) | 🔴 | 🔴 | |
-| `button` | 🔴 | 🔴 | |
-| `chemicalFormula` (`chem`) | 🔴 | 🔴 | |
-| `cite` (+ `cite:p`, `cite:t`, `cite:ps`, `cite:ts`, `cite:ct`, `cite:cts`, `cite:alp`, `cite:alps`, `cite:label`, `cite:labelpar`, `cite:year`, `cite:yearpar`, `cite:author`, `cite:authors`, `cite:authorpar`, `cite:authorpars`, `cite:cauthor`, `cite:cauthors`) | 🟢 | 🟡 | базовая роль `{cite}`; роли-варианты не поддержаны |
-| `delete` (`del`, `strike`) | 🔴 | 🔴 | в ядре — `~~…~~` |
-| `math` | 🔴 | 🔴 | инлайн-формулы — `$…$` |
-| `ref` (`eq`, `numref`, `prf:ref`, `proof:ref`) | 🟢 | 🟡 | есть `ref`/`numref`; `{eq}`/`{prf:ref}`/`{proof:ref}` не поддержаны |
-| `doc` | 🟢 | 🟢 | |
-| `download` | 🔴 | 🔴 | |
-| `term` | 🟢 | 🟢 | |
-| `si` | 🔴 | 🔴 | |
-| `eval` | 🔴 | 🔴 | вычисляемая роль; для просмотра не нужна |
-| `smallcaps` (`sc`) | 🔴 | 🔴 | |
-| `subscript` (`sub`) | 🔴 | 🔴 | |
-| `superscript` (`sup`) | 🔴 | 🔴 | |
-| `underline` (`u`) | 🔴 | 🔴 | |
-| `keyboard` (`kbd`) | 🔴 | 🔴 | |
+| MyST                                                                                                                                                                                                                                                                 | Канон | Плагин | Примечание                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------------------------------------------------- |
+| `abbreviation` (`abbr`)                                                                                                                                                                                                                                              | нет    | нет     |                                                                     |
+| `button`                                                                                                                                                                                                                                                             | нет    | нет     |                                                                     |
+| `chemicalFormula` (`chem`)                                                                                                                                                                                                                                           | нет    | нет     |                                                                     |
+| `cite` (+ `cite:p`, `cite:t`, `cite:ps`, `cite:ts`, `cite:ct`, `cite:cts`, `cite:alp`, `cite:alps`, `cite:label`, `cite:labelpar`, `cite:year`, `cite:yearpar`, `cite:author`, `cite:authors`, `cite:authorpar`, `cite:authorpars`, `cite:cauthor`, `cite:cauthors`) | есть    | частично     | базовая роль `{cite}`; роли-варианты не поддержаны                  |
+| `delete` (`del`, `strike`)                                                                                                                                                                                                                                           | нет    | нет     | в ядре — `~~…~~`                                                    |
+| `math`                                                                                                                                                                                                                                                               | нет    | нет     | инлайн-формулы — `$…$`                                              |
+| `ref` (`eq`, `numref`, `prf:ref`, `proof:ref`)                                                                                                                                                                                                                       | есть    | частично     | есть `ref`/`numref`; `{eq}`/`{prf:ref}`/`{proof:ref}` не поддержаны |
+| `doc`                                                                                                                                                                                                                                                                | есть    | есть     |                                                                     |
+| `download`                                                                                                                                                                                                                                                           | нет    | нет     |                                                                     |
+| `term`                                                                                                                                                                                                                                                               | есть    | есть     |                                                                     |
+| `si`                                                                                                                                                                                                                                                                 | нет    | нет     |                                                                     |
+| `eval`                                                                                                                                                                                                                                                               | нет    | нет     | вычисляемая роль; для просмотра не нужна                            |
+| `smallcaps` (`sc`)                                                                                                                                                                                                                                                   | нет    | нет     |                                                                     |
+| `subscript` (`sub`)                                                                                                                                                                                                                                                  | нет    | нет     |                                                                     |
+| `superscript` (`sup`)                                                                                                                                                                                                                                                | нет    | нет     |                                                                     |
+| `underline` (`u`)                                                                                                                                                                                                                                                    | нет    | нет     |                                                                     |
+| `keyboard` (`kbd`)                                                                                                                                                                                                                                                   | нет    | нет     |                                                                     |
 
 ### Не охвачено ни каноном, ни плагином
 
