@@ -1,5 +1,6 @@
 import { Notice, Plugin, TFile } from "obsidian";
 
+import { createApi, type VlMarkdownApi } from "./api";
 import { buildDiagnosticsReport } from "./diagnostics";
 import { livePreviewExtension } from "./render/livepreview";
 import { readingProcessor } from "./reading";
@@ -8,9 +9,12 @@ import { invalidateCaches } from "./vault";
 
 export default class MarkdownVL extends Plugin {
   settings!: MarkdownVLSettings;
+  /** Публичный API для других плагинов (см. `src/api.ts`). */
+  api?: VlMarkdownApi;
 
   async onload(): Promise<void> {
     await this.loadSettings();
+    this.api = createApi(this.manifest.version);
     this.applyDebugOutlines();
     this.addSettingTab(new MarkdownVLSettingTab(this.app, this));
     // Быстрая проверка, что Obsidian загрузил именно эту версию плагина.
