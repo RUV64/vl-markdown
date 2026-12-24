@@ -27,6 +27,7 @@ import { applyFencesToSection, parseFenceBlocks, type FenceBlock } from "./rende
 import { applyDataUriImages, applyImageAttributes, applyImageCaptions } from "./render/images";
 import { parseDirectiveOptions } from "./render/myst";
 import { buildNoteIndex } from "./render/note-index";
+import { reviewColor, reviewInfo, reviewText } from "./render/review";
 import { docNode, termNode } from "./render/refs";
 import { findGridBlocks } from "./render/grid-table";
 import { indexTermNode } from "./render/index-term";
@@ -401,6 +402,80 @@ async function applySubstitutions(
   });
 }
 
+/* ───────────────────────── редакционные примечания ───────────────────────── */
+
+let reviewPopover: HTMLElement | null = null;
+let reviewSeq = 0;
+
+/** Закрывает поповер примечания. */
+function closeReviewPopover(): void {
+    reviewPopover?.remove();
+    reviewPopover = null;
+}
+
+/**
+ * Раскрашивает `span.vl-review` (цвет по автору/`data-color`), вешает подсказку
+ * (наведение) и показ по клику (поповер «автор → кому: примечание»).
+ */
+function applyReviewNotes(el: HTMLElement): void {
+    for (const span of queryAll<HTMLElement>(el, ".vl-review")) {
+        if (span.dataset.vlRevId) continue;
+        span.dataset.vlRevId = String(++reviewSeq);
+
+        const info = reviewInfo(span);
+        span.style.setProperty("--vl-review-color", reviewColor(info));
+        if (info.margin) span.classList.add("vl-review-margin");
+
+        const text = reviewText(info);
+        if (text) span.setAttribute("title", text);
+
+        span.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            showReviewPopover(span, text);
+        });
+    }
+}
+
+/** Показывает/прячет поповер примечания рядом с фрагментом. */
+function showReviewPopover(anchor: HTMLElement, text: string): void {
+    const doc = anchor.ownerDocument;
+    const forThis = reviewPopover !== null && reviewPopover.dataset.vlFor === anchor.dataset.vlRevId;
+    closeReviewPopover();
+    if (forThis || !text) return;
+
+    const pop = createDiv(doc);
+    pop.className = "vl-review-popover";
+    pop.dataset.vlFor = anchor.dataset.vlRevId ?? "";
+    pop.textContent = text;
+    doc.body.appendChild(pop);
+
+    const rect = anchor.getBoundingClientRect?.();
+    if (rect) {
+        pop.style.left = `${Math.max(8, rect.left)}px`;
+        pop.style.top = `${rect.bottom + 6}px`;
+    }
+
+    const detach = (): void => {
+        doc.removeEventListener("mousedown", onDown);
+        doc.removeEventListener("keydown", onKey);
+    };
+    const onDown = (ev: Event): void => {
+        const target = ev.target as Node;
+        if (pop.contains(target) || anchor.contains(target)) return;
+        closeReviewPopover();
+        detach();
+    };
+    const onKey = (ev: KeyboardEvent): void => {
+        if (ev.key !== "Escape") return;
+        closeReviewPopover();
+        detach();
+    };
+    doc.addEventListener("mousedown", onDown);
+    doc.addEventListener("keydown", onKey);
+    reviewPopover = pop;
+}
+
 export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
   const md = createVLMarkdown();
   const app = plugin.app;
@@ -513,6 +588,7 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     });
 
     await step("attributes", () => applyInlineAttributes(el));
+    await step("review-notes", () => applyReviewNotes(el));
 
     const cs = citeState;
     // Без библиографии `{cite}` всё равно рендерим нейтральным маркером (как в

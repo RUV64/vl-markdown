@@ -8,6 +8,9 @@
 > Разбор визуального теста: `docs/etc/vl-markdown-test-findings.md`.
 > Сравнение с `mystmd-syntax` (VS Code): `docs/etc/myst-vscode-comparison.md`.
 > Канон диалекта: `docs/vl-markdown-pure.md`.
+> Родственные плагины: `vl-tools` (`~/Документы/obsidian-plugins/obsidian-vl-tools`,
+> вставка/правка символов и конструкций, редакционные примечания),
+> `vl-collab` (`…/obsidian-vl-collab`, обсуждения и сообщения между авторами).
 
 ## 1. Что это
 
@@ -233,6 +236,32 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 | VL-разметка внутри ячеек **таблиц** | ✅ (`table-inline`) | ✅ (0.2.13) | `reading`, `livepreview` |
 | VL-разметка внутри ячеек **колонок** | ✅ | ✅ (0.2.14) | `reading`, `livepreview` |
 | Диагностика: версия/шаги, отчёт по документу, журнал | ✅ | ✅ | `diagnostics`, `debug` |
+| Редакционные примечания `span.vl-review` (разметку пишет `vl-tools`) | ✅ | — | `render/review`, `reading` |
+
+### 4.1. Редакционные примечания (привязка к `vl-tools`)
+
+Разметку `span.vl-review` (атрибуты `data-author`, `data-note`, `data-to`,
+`data-color`, `data-mode="margin"`) **создаёт `vl-tools`**; `vl-markdown` только
+**отображает**:
+
+- `src/render/review.ts` — чистое ядро: `reviewInfo` (чтение атрибутов),
+  `colorFromName` (детерминированный `hsl` из имени — совпадает между машинами),
+  `reviewColor` (`data-color` → иначе из имени), `reviewText` («автор → кому:
+  примечание»). Тесты: `tests/review.test.ts`.
+- `src/reading.ts` — шаг `review-notes`: цвет в CSS-переменную `--vl-review-color`,
+  подсказка по наведению, **поповер по клику** (закрытие — клик вне/Esc), режим
+  `data-mode="margin"` (вынос на поля).
+- `styles.css` — подчёркивание `--vl-review-color`, маргинальный бокс, стиль
+  поповера. Без `vl-markdown` текст читается (HTML + подчёркивание), поповер не
+  работает.
+
+Числовые приоритеты цветов должны совпадать с `vl-tools` (`src/colors.ts`):
+`data-color` → переопределение из vault-конфига (`_vl-tools.json`) → из имени.
+**Известное расхождение:** `vl-markdown` (`render/review.ts`) знает только
+`data-color` + цвет из имени и **не читает** `_vl-tools.json`; переопределения из
+конфига применяет пост-процессор `vl-tools`. Когда включены оба плагина, итоговый
+цвет — тот, чей пост-процессор отработал последним. Решение (кому владеть цветом
+примечаний) — в §8.
 
 ## 5. MyST-директивы (`directives.ts`)
 
@@ -379,6 +408,9 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - Прочее: слияние списков определений в Live; декларативные настройки
   (Obsidian 1.13+ vs `minAppVersion` 1.4); CM-стенд для Live-виджетов;
   автонумерация `Table N.`.
+- **Примечания:** владелец цвета `--vl-review-color` при включённых `vl-markdown`
+  и `vl-tools` (устранить расхождение, см. §4.1); CM-расширение для примечаний в
+  Live; кнопки «Изменить/Убрать» в поповере.
 
 ## 9. История
 
@@ -416,3 +448,11 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   `:align: left|right` — `float`, `:figclass: margin` — вынос на поля; директива
   `{margin}` (+ `:::{margin}`) → `.vl-margin`; CSS `.vl-float-*`/`.vl-margin`.
   Тесты: 166 → 174.
+- **Волна 7 (1.0.1 → 1.1.0, релиз `5c9a641`, тег `1.1.0`):** выполнен план
+  P1–P25 (P5/P17 уже были; P20/P24/P25 зафиксированы решениями — см. §7);
+  дев-документы и тестовый vault перенесены в `docs/etc/` (gitignore);
+  CI-фикс зеркала GitHub (`GITHUB_MIRROR_TOKEN`). Тесты: 197 → 220.
+  **T8** — отображение редакционных примечаний `span.vl-review`:
+  `render/review.ts` (чистое ядро), шаг `review-notes` в `reading.ts` (цвет,
+  подсказка, поповер по клику, `data-mode="margin"`), CSS `.vl-review*`, тесты
+  `tests/review.test.ts`. Тесты: 220 → 224.

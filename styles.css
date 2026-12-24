@@ -565,3 +565,38 @@
   outline: 1px dashed var(--text-accent);
   outline-offset: 1px;
 }
+
+/* Редакционные примечания (разметку создаёт `vl-tools`): подчёркивание цветом
+   автора, показ по клику (поповер), опционально — на полях. */
+.vl-review {
+    border-bottom: 2px solid var(--vl-review-color, var(--color-red, #e93147));
+    cursor: help;
+}
+
+.vl-review:hover {
+    background: color-mix(in srgb, var(--vl-review-color, var(--color-red, #e93147)) 8%, transparent);
+}
+
+.vl-review-margin {
+    float: right;
+    clear: right;
+    width: 30%;
+    max-width: 30%;
+    margin: 0 0 0.8em 1em;
+    padding-left: 0.6em;
+    border-left: 2px solid var(--vl-review-color, var(--color-red, #e93147));
+    font-size: 0.9em;
+}
+
+.vl-review-popover {
+    position: fixed;
+    z-index: var(--layer-popover, 100);
+    max-width: 22em;
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--vl-review-color, var(--background-modifier-border));
+    border-radius: 6px;
+    background: var(--background-primary);
+    color: var(--text-normal);
+    box-shadow: var(--shadow-s);
+    font-size: var(--font-ui-small);
+}
