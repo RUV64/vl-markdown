@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { planLiveBlocks, tableHasVlMarkup, type LivePlanSettings } from "../src/render/liveplan";
+import { mergeAdjacentDefLists, planLiveBlocks, tableHasVlMarkup, type LivePlanSettings } from "../src/render/liveplan";
 
 const ALL: LivePlanSettings = {
   enableColumns: true,
@@ -145,4 +145,31 @@ test("planLiveBlocks: GFM-таблица со ссылкой-подписью п
     planLiveBlocks(text, ALL).map((p) => `${p.kind}:${p.startLine}-${p.endLine}`),
     ["table:0-2"]
   );
+});
+
+test("planLiveBlocks: сливает соседние списки определений (через пустые строки)", () => {
+  const text = "Т1\n: О1\n\nТ2\n: О2";
+  const defs = planLiveBlocks(text, ALL).filter((plan) => plan.kind === "def-list");
+  assert.equal(defs.length, 1);
+  assert.equal(defs[0].startLine, 0);
+  assert.equal(defs[0].endLine, 4);
+});
+
+test("mergeAdjacentDefLists: сливает два блока через пустые строки", () => {
+  const text = "Т1\n: О1\n\nТ2\n: О2";
+  const merged = mergeAdjacentDefLists(
+    [
+      { kind: "def-list", startLine: 0, endLine: 1, range: { startLine: 0, endLine: 1, term: "Т1", defs: ["О1"] } },
+      { kind: "def-list", startLine: 3, endLine: 4, range: { startLine: 3, endLine: 4, term: "Т2", defs: ["О2"] } },
+    ],
+    text
+  );
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].kind, "def-list");
+});
+
+test("planLiveBlocks: не сливает списки определений через непустую строку", () => {
+  const text = "Т1\n: О1\n\nмежду\n\nТ2\n: О2";
+  const defs = planLiveBlocks(text, ALL).filter((plan) => plan.kind === "def-list");
+  assert.equal(defs.length, 2);
 });

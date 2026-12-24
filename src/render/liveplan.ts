@@ -185,5 +185,45 @@ export function planLiveBlocks(
     }
   }
 
-  return plans;
+  return mergeAdjacentDefLists(plans, text);
+}
+
+/** Между строками только пустые строки (или ничего). */
+function onlyBlankBetween(lines: string[], afterLine: number, beforeLine: number): boolean {
+  for (let i = afterLine + 1; i < beforeLine; i++) {
+    if ((lines[i] ?? "").trim() !== "") return false;
+  }
+  return true;
+}
+
+/**
+ * Сливает соседние блоки-определения, разделённые только пустыми строками, в
+ * один виджет (как в Preview). В Live Edit иначе каждый блок — отдельный виджет.
+ */
+export function mergeAdjacentDefLists(plans: LiveBlockPlan[], text: string): LiveBlockPlan[] {
+  const lines = text.split(/\r?\n/);
+  const out: LiveBlockPlan[] = [];
+  for (const plan of plans) {
+    const prev = out[out.length - 1];
+    if (
+      prev?.kind === "def-list" &&
+      plan.kind === "def-list" &&
+      onlyBlankBetween(lines, prev.endLine, plan.startLine)
+    ) {
+      out[out.length - 1] = {
+        kind: "def-list",
+        startLine: prev.startLine,
+        endLine: plan.endLine,
+        range: {
+          startLine: prev.startLine,
+          endLine: plan.endLine,
+          term: prev.range.term,
+          defs: [...prev.range.defs, ...plan.range.defs],
+        },
+      };
+      continue;
+    }
+    out.push(plan);
+  }
+  return out;
 }
