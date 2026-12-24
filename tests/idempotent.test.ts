@@ -6,6 +6,8 @@ import { parseHTML } from "linkedom";
 import { applyChips } from "../src/render/chips";
 import { applyImageCaptions } from "../src/render/images";
 import { applyDefinitionLists } from "../src/render/deflist";
+import { applyInlineAttributes } from "../src/render/attributes";
+import { applyRoles } from "../src/render/roles";
 import { applyXrefs, collectLabels, unwrapBracketTags } from "../src/render/xref";
 
 function doc(body: string): Document {
@@ -52,4 +54,21 @@ test("unwrapBracketTags: повторный вызов безопасен", () =
   unwrapBracketTags(d.body);
   assert.equal(d.querySelectorAll("a.tag").length, 0);
   assert.equal(d.querySelector("p")!.textContent, "[#fig:logo]");
+});
+
+test("applyInlineAttributes идемпотентен", () => {
+  const d = doc("<p>Заголовок {#sec:a .unnumbered} и ^blk</p>");
+  applyInlineAttributes(d.body);
+  const once = d.body.innerHTML;
+  applyInlineAttributes(d.body);
+  assert.equal(d.body.innerHTML, once);
+});
+
+test("applyRoles идемпотентен", () => {
+  const d = doc("<p>см. {cite}<code>smith2020</code></p>");
+  const handler = (target: string, doc0: Document): Element => doc0.createElement("span");
+  applyRoles(d.body, { cite: handler });
+  const once = d.body.innerHTML;
+  applyRoles(d.body, { cite: handler });
+  assert.equal(d.body.innerHTML, once);
 });

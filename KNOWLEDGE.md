@@ -387,24 +387,16 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   (единственный remote, зеркал нет; `docs/community-plugins-submission.md`);
   заявка подаётся на `community.obsidian.md`.
 
-## 8. Что осталось (подробности — в плане)
+## 8. Что осталось
 
-Кратко, с ссылкой на `docs/etc/vl-markdown-plugin-plan.md`:
+> Пункты `P1`, `P2`, `P3`, `P13`, `P14`, `P19`, `P21` **закрыты** (см. §9, «Волна 8»).
 
-- `P1` — R6.5: CI плагина (typecheck + тесты + линтер в `build:plugins`).
-- `P2` — R4.3: кэш `collectLabels`/`collectCitedKeys` по `sourcePath` (сейчас на
-  каждую секцию).
-- `P3` — R4.4: `> [!multi-column]` — не забирать вложенные выноски глубже 1 уровня.
-- `P13` — R5.2: `title` = исходник у инлайн-виджетов.
-- `P14` — R5.1: бейдж «условие ложно → в Preview скрыто» у `{if}`/`{only}`.
-- `P19` — R4.6: тесты идемпотентности секции и повторного прохода.
-- `P21` — R5.4: отладочный режим (рамки у всех VL-узлов).
 - Прочее: слияние списков определений в Live; декларативные настройки
   (Obsidian 1.13+ vs `minAppVersion` 1.4); CM-стенд для Live-виджетов;
   автонумерация `Table N.`.
-- **Примечания:** владелец цвета `--vl-review-color` при включённых `vl-markdown`
-  и `vl-tools` (устранить расхождение, см. §4.1); CM-расширение для примечаний в
-  Live; кнопки «Изменить/Убрать» в поповере.
+- **Примечания:** закрыто — отображение в Live (`review-live.ts`), кнопки
+  «Изменить/Убрать» в поповере, владелец цвета `--vl-review-color` (vl-markdown
+  не перезаписывает заданный, `resolveReviewColor`).
 
 ## 9. История
 
@@ -451,3 +443,11 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   `render/review.ts` (чистое ядро), шаг `review-notes` в `reading.ts` (цвет,
   подсказка, поповер по клику, `data-mode="margin"`), CSS `.vl-review*`, тесты
   `tests/review.test.ts`. Тесты: 220 → 224.
+- **Волна 8 (закрытие §10 п.8, 12–15):** публичный API `vl-markdown`
+  (`src/api.ts`, `this.api`); примечания в **Live** (`render/review-live.ts`:
+  теги скрыты, подчёркивание цветом автора, `title`); кнопки «Изменить/Убрать» в
+  поповере (`review-edit-modal.ts`, `unwrapReviewInSource`/`setReviewNoteInSource`);
+  владелец цвета `--vl-review-color` (`resolveReviewColor` — не перезаписывать);
+  идемпотентность `applyInlineAttributes`/`applyRoles` (P19). P1/P2/P3/P13/P14/P21
+  подтверждены как реализованные (CI, кэш по `sourcePath`, глубина multi-column,
+  `title` инлайн-виджетов, бейдж ложного условия, отладочные рамки). Тесты: 224 → 234.
