@@ -3,7 +3,15 @@ import test from "node:test";
 
 import { parseHTML } from "linkedom";
 
-import { findReviewRanges, reviewColor, reviewInfo, reviewText } from "../src/render/review";
+import {
+  findReviewRanges,
+  resolveReviewColor,
+  reviewColor,
+  reviewInfo,
+  reviewText,
+  setReviewNoteInSource,
+  unwrapReviewInSource,
+} from "../src/render/review";
 
 function el(html: string): Element {
   const { document } = parseHTML(`<html><body>${html}</body></html>`);
@@ -61,4 +69,24 @@ test("findReviewRanges: границы тегов и данные", () => {
 
 test("findReviewRanges: обычный span не считается примечанием", () => {
   assert.equal(findReviewRanges('<span class="other">x</span>').length, 0);
+});
+
+test("unwrapReviewInSource: снимает теги; null при несовпадении", () => {
+  const text = 'до <span class="vl-review" data-author="Аня" data-note="n">термин</span> после';
+  assert.equal(unwrapReviewInSource(text, { author: "Аня", note: "n", inner: "термин" }), "до термин после");
+  assert.equal(unwrapReviewInSource(text, { author: "Нет", note: "n", inner: "термин" }), null);
+});
+
+test("setReviewNoteInSource: меняет data-note; null при несовпадении", () => {
+  const text = '<span class="vl-review" data-author="Аня" data-note="старое">термин</span>';
+  const out = setReviewNoteInSource(text, { author: "Аня", note: "старое", inner: "термин" }, "новое");
+  assert.ok(out!.includes('data-note="новое"'));
+  assert.equal(setReviewNoteInSource(text, { author: "X", note: "старое", inner: "термин" }, "н"), null);
+});
+
+test("resolveReviewColor: уже заданный цвет не перезаписывается", () => {
+  const info = { author: "Аня", note: "", to: "", color: "", margin: false };
+  assert.equal(resolveReviewColor("#123456", info), "#123456");
+  assert.equal(resolveReviewColor("", { ...info, color: "#000" }), "#000");
+  assert.match(resolveReviewColor("", info), /^hsl\(/);
 });

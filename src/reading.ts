@@ -3,7 +3,7 @@ import type {
   MarkdownPostProcessor,
   MarkdownPostProcessorContext,
 } from "obsidian";
-import { MarkdownRenderer, MarkdownRenderChild, renderMath, TFile } from "obsidian";
+import { MarkdownRenderer, MarkdownRenderChild, Notice, renderMath, TFile } from "obsidian";
 import type MarkdownIt from "markdown-it";
 
 import type MarkdownVL from "./main";
@@ -27,7 +27,8 @@ import { applyFencesToSection, parseFenceBlocks, type FenceBlock } from "./rende
 import { applyDataUriImages, applyImageAttributes, applyImageCaptions } from "./render/images";
 import { parseDirectiveOptions } from "./render/myst";
 import { buildNoteIndex } from "./render/note-index";
-import { reviewColor, reviewInfo, reviewText } from "./render/review";
+import { resolveReviewColor, reviewInfo, reviewText, setReviewNoteInSource, unwrapReviewInSource, type ReviewInfo, type ReviewMatch } from "./render/review";
+import { ReviewEditModal } from "./review-edit-modal";
 import { docNode, termNode } from "./render/refs";
 import { findGridBlocks } from "./render/grid-table";
 import { indexTermNode } from "./render/index-term";
@@ -417,13 +418,14 @@ function closeReviewPopover(): void {
  * Раскрашивает `span.vl-review` (цвет по автору/`data-color`), вешает подсказку
  * (наведение) и показ по клику (поповер «автор → кому: примечание»).
  */
-function applyReviewNotes(el: HTMLElement): void {
+function applyReviewNotes(el: HTMLElement, plugin: MarkdownVL, sourcePath: string): void {
     for (const span of queryAll<HTMLElement>(el, ".vl-review")) {
         if (span.dataset.vlRevId) continue;
         span.dataset.vlRevId = String(++reviewSeq);
 
         const info = reviewInfo(span);
-        span.style.setProperty("--vl-review-color", reviewColor(info));
+        const existing = span.style.getPropertyValue("--vl-review-color");
+        span.style.setProperty("--vl-review-color", resolveReviewColor(existing, info));
         if (info.margin) span.classList.add("vl-review-margin");
 
         const text = reviewText(info);
@@ -432,13 +434,19 @@ function applyReviewNotes(el: HTMLElement): void {
         span.addEventListener("click", (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
-            showReviewPopover(span, text);
+            showReviewPopover(span, text, info, plugin, sourcePath);
         });
     }
 }
 
 /** Показывает/прячет поповер примечания рядом с фрагментом. */
-function showReviewPopover(anchor: HTMLElement, text: string): void {
+function showReviewPopover(
+    anchor: HTMLElement,
+    text: string,
+    info: ReviewInfo,
+    plugin: MarkdownVL,
+    sourcePath: string,
+): void {
     const doc = anchor.ownerDocument;
     const forThis = reviewPopover !== null && reviewPopover.dataset.vlFor === anchor.dataset.vlRevId;
     closeReviewPopover();
@@ -447,7 +455,36 @@ function showReviewPopover(anchor: HTMLElement, text: string): void {
     const pop = createDiv(doc);
     pop.className = "vl-review-popover";
     pop.dataset.vlFor = anchor.dataset.vlRevId ?? "";
-    pop.textContent = text;
+    pop.createDiv({ cls: "vl-review-popover-text", text });
+
+    const match = (): ReviewMatch => ({
+        author: info.author,
+        note: info.note,
+        inner: anchor.textContent ?? "",
+    });
+    const rewrite = async (transform: (source: string) => string | null): Promise<void> => {
+        if (!sourcePath) return;
+        const source = await plugin.app.vault.adapter.read(sourcePath).catch(() => null);
+        if (source === null) return;
+        const updated = transform(source);
+        if (updated === null) {
+            new Notice("VL: примечание не найдено в исходнике.");
+            return;
+        }
+        await plugin.app.vault.adapter.write(sourcePath, updated);
+        closeReviewPopover();
+    };
+
+    const actions = pop.createDiv({ cls: "vl-review-popover-actions" });
+    actions.createEl("button", { text: "Изменить" }).addEventListener("click", () =>
+        new ReviewEditModal(plugin.app, info.note, (note) =>
+            void rewrite((source) => setReviewNoteInSource(source, match(), note)),
+        ).open(),
+    );
+    actions.createEl("button", { text: "Убрать" }).addEventListener("click", () =>
+        void rewrite((source) => unwrapReviewInSource(source, match())),
+    );
+
     doc.body.appendChild(pop);
 
     const rect = anchor.getBoundingClientRect?.();
@@ -588,7 +625,7 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     });
 
     await step("attributes", () => applyInlineAttributes(el));
-    await step("review-notes", () => applyReviewNotes(el));
+    await step("review-notes", () => applyReviewNotes(el, plugin, ctx.sourcePath));
 
     const cs = citeState;
     // Без библиографии `{cite}` всё равно рендерим нейтральным маркером (как в

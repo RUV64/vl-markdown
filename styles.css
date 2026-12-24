@@ -600,3 +600,12 @@
     box-shadow: var(--shadow-s);
     font-size: var(--font-ui-small);
 }
+
+.vl-review-popover-text {
+    margin-bottom: 0.4em;
+}
+
+.vl-review-popover-actions {
+    display: flex;
+    gap: 0.4em;
+}

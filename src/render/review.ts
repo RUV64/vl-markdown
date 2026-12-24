@@ -49,6 +49,16 @@ export function reviewColor(info: ReviewInfo): string {
     return info.color || colorFromName(info.author);
 }
 
+/**
+ * Итоговый цвет с учётом уже установленного (inline `--vl-review-color`).
+ *
+ * Владелец цвета — тот, кто знает vault-конфиг (`vl-tools`): если переменная уже
+ * задана, `vl-markdown` её не перезаписывает; иначе — цвет из `data-color`/имени.
+ */
+export function resolveReviewColor(existing: string, info: ReviewInfo): string {
+    return existing || reviewColor(info);
+}
+
 /** Текст для тултипа/поповера: «Автор → Кому: примечание». */
 export function reviewText(info: ReviewInfo): string {
     const who = info.to ? `${info.author} → ${info.to}` : info.author;
@@ -104,4 +114,46 @@ export function findReviewRanges(text: string): ReviewRange[] {
         });
     }
     return out;
+}
+
+/** Идентификация примечания в исходнике (автор + текст + содержимое). */
+export interface ReviewMatch {
+    author: string;
+    note: string;
+    inner: string;
+}
+
+/** Экранирует значение атрибута. */
+function escapeAttr(value: string): string {
+    return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+function findMatchingRange(text: string, match: ReviewMatch): ReviewRange | null {
+    return (
+        findReviewRanges(text).find(
+            (range) =>
+                range.info.author === match.author &&
+                range.info.note === match.note &&
+                text.slice(range.innerStart, range.innerEnd).trim() === match.inner.trim()
+        ) ?? null
+    );
+}
+
+/** Разворачивает примечание в исходнике (снимает теги); `null`, если не найдено. */
+export function unwrapReviewInSource(text: string, match: ReviewMatch): string | null {
+    const range = findMatchingRange(text, match);
+    if (!range) return null;
+    return text.slice(0, range.start) + text.slice(range.innerStart, range.innerEnd) + text.slice(range.end);
+}
+
+/** Меняет текст примечания в исходнике; `null`, если не найдено. */
+export function setReviewNoteInSource(text: string, match: ReviewMatch, note: string): string | null {
+    const range = findMatchingRange(text, match);
+    if (!range) return null;
+    const span = text.slice(range.start, range.end);
+    const escaped = escapeAttr(note);
+    const updated = /\bdata-note\s*=\s*"/i.test(span)
+        ? span.replace(/(\bdata-note\s*=\s*")[^"]*(")/i, `$1${escaped}$2`)
+        : span.replace(/>/, ` data-note="${escaped}">`);
+    return text.slice(0, range.start) + updated + text.slice(range.end);
 }
