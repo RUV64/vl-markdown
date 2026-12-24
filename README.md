@@ -160,7 +160,7 @@ with just the plugin), they exit successfully with a “skip” message.
 - Tags are numeric (`0.2.15`, no `v` prefix) and must match `manifest.json` —
   the release workflow enforces this, otherwise Obsidian won't match the release
   to the plugin.
-- The GitLab pipeline mirrors `main` and tags to `RUV64/vl-markdown`, where
+- The GitHub repository is `RUV64/vl-markdown` (the only remote; no mirrors).
   GitHub Actions builds the plugin and attaches `main.js`, `manifest.json` and
   `styles.css` to the GitHub Release.
 
@@ -321,9 +321,9 @@ pnpm run submission:check  # проверка готовности к катал
   `minAppVersion`.
 - Теги — числовые (`0.2.15`, без префикса `v`) и обязаны совпадать с
   `manifest.json`: иначе Obsidian не сопоставит релиз с плагином.
-- Пайплайн GitLab зеркалит `main` и теги в `RUV64/vl-markdown`, где GitHub Actions
-  собирает плагин и прикрепляет `main.js`, `manifest.json`, `styles.css` к GitHub
-  Release.
+- Репозиторий на GitHub — `RUV64/vl-markdown` (единственный remote; зеркал нет).
+  GitHub Actions собирает плагин и прикрепляет `main.js`, `manifest.json`,
+  `styles.css` к GitHub Release.
 
 Подробности: [`.github/workflows/howto.md`](.github/workflows/howto.md) и
 [Публикация в Obsidian Community](docs/community-plugins-submission.md).

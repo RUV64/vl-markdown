@@ -294,19 +294,13 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 
 ## 6. Сборка / публикация
 
-- **Публикация идёт через GitHub-зеркало `RUV64/vl-markdown`** (см.
-  `docs/community-plugins-submission.md`). Основная площадка — GitLab.
-  - `.gitlab-ci.yml`: stage `test` (typecheck + линтер + тесты + build +
-    `submission:check`), stage `release` (build + GitLab Release по тегу),
-    stage `mirror` (`mirror_github` пушит `main` и теги в GitHub; требует masked
-    `GITHUB_MIRROR_TOKEN` — fine-grained PAT с правами **Contents: Read and write**
-    + **Workflows: Read and write** (зеркало пушит `.github/workflows/**`),
-    Metadata добавляется автоматически).
+- **Площадка — только GitHub** (`RUV64/vl-markdown`); зеркал (GitLab и т.п.) нет.
   - `.github/workflows/`: `ci.yml` и `release.yml` — release собирает плагин по
     тегу, сверяет версию с `manifest.json` и прикрепляет `main.js`,
     `manifest.json`, `styles.css` к GitHub Release.
   - `scripts/validate-submission.mjs` (`pnpm run submission:check`) — локальная
     проверка готовности к каталогу.
+  - `docs/community-plugins-submission.md` — порядок подачи заявки в каталог.
 - `build.js` копирует `manifest.json`/`styles.css`/`versions.json`/`main.js`
   в `release/vl-markdown/`; `deploy:vault` — дальше в vault. `main.js` и
   `release/` — **gitignore** (поставляются через GitHub Releases, не в git).
@@ -389,9 +383,9 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - **`{cite}` без библиографии** рендерится нейтральным маркером `<cite>` и в
   Preview, и в Live (раньше Preview показывал сырой `{cite}`…``).
 - **`{index}`** — одной колонкой (был двухколоночный grid).
-- **Публикация в community plugins** — идёт через GitHub-зеркало
-  `RUV64/vl-markdown` (`docs/community-plugins-submission.md`); заявка подаётся
-  на `community.obsidian.md`.
+- **Публикация в community plugins** — репозиторий `RUV64/vl-markdown` на GitHub
+  (единственный remote, зеркал нет; `docs/community-plugins-submission.md`);
+  заявка подаётся на `community.obsidian.md`.
 
 ## 8. Что осталось (подробности — в плане)
 
@@ -451,7 +445,8 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - **Волна 7 (1.0.1 → 1.1.0, релиз `5c9a641`, тег `1.1.0`):** выполнен план
   P1–P25 (P5/P17 уже были; P20/P24/P25 зафиксированы решениями — см. §7);
   дев-документы и тестовый vault перенесены в `docs/etc/` (gitignore);
-  CI-фикс зеркала GitHub (`GITHUB_MIRROR_TOKEN`). Тесты: 197 → 220.
+  репозиторий переведён на **GitHub-only** (`RUV64/vl-markdown`, зеркал нет).
+  Тесты: 197 → 220.
   **T8** — отображение редакционных примечаний `span.vl-review`:
   `render/review.ts` (чистое ядро), шаг `review-notes` в `reading.ts` (цвет,
   подсказка, поповер по клику, `data-mode="margin"`), CSS `.vl-review*`, тесты

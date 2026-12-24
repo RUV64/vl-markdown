@@ -13,7 +13,7 @@
 
 ## Чек-лист перед отправкой
 
-- [x] Публичный GitHub-репозиторий с исходниками (`RUV64/vl-markdown`, зеркало GitLab).
+- [x] Публичный GitHub-репозиторий с исходниками (`RUV64/vl-markdown`).
 - [x] В корне репозитория (на `HEAD` ветки `main`): `README.md`, `LICENSE`,
       `manifest.json`, `versions.json`.
 - [x] `id` в `manifest.json` не содержит `obsidian` и не заканчивается на `plugin`
@@ -48,36 +48,18 @@
    `main.js`, `manifest.json`, `styles.css`.
 3. Повторить проверку в dashboard. Версию без изменений повторно не отправляют.
 
-## Зеркало на GitHub
+## Репозиторий на GitHub
 
 Каталог Obsidian читает исходники с публичного GitHub-репозитория
-`RUV64/vl-markdown`, поэтому GitLab остаётся основной площадкой разработки,
-а GitHub — витриной с полным исходником.
+`RUV64/vl-markdown` — это **единственная площадка** (зеркал нет): и разработка,
+и витрина с полным исходником.
 
-- Первичная выгрузка: `git remote add github git@github.com:RUV64/vl-markdown.git`
-  и `git push --force github main:main`.
-- Автоматически зеркалит job `mirror_github` в `.gitlab-ci.yml` (stage `mirror`):
-  он пушит ветку `main` и теги из GitLab в GitHub.
-- Job требует **masked** CI-переменной `GITHUB_MIRROR_TOKEN` — fine-grained PAT
-  с доступом к репозиторию `RUV64/vl-markdown` и правами:
-  - **Contents: Read and write** — push коммитов и тегов (refs);
-  - **Workflows: Read and write** — потому что зеркало пушит и
-    `.github/workflows/**`; без этого права GitHub отклоняет push
-    («refusing to allow a Personal Access Token to create or update workflow …
-    without workflow scope»);
-  - **Metadata: Read-only** — обязательное, включается автоматически.
-  Без переменной job пропускается, пайплайн не падает.
-- Альтернатива — классический PAT со scope **`repo`** (или `public_repo` для
-  публичного репозитория) **и `workflow`**.
-- Если у `RUV64` включён SAML SSO — токен нужно авторизовать для организации
-  (Configure SSO у токена).
-- Ветка `main` в GitHub должна допускать прямой push этим токеном: при защите
-  ветки с обязательным PR зеркало получит отказ. Проще не включать защиту
-  `main` либо разрешить обход для владельца токена.
-- У fine-grained PAT есть срок действия — ставьте его и обновляйте переменную
-  до истечения.
-- Важно: GitHub читает `manifest.json` на `HEAD` ветки `main`, поэтому зеркало
-  должно быть обновлено до отправки заявки.
+- `git remote -v` → `origin git@github.com:RUV64/vl-markdown.git`; ветка по
+  умолчанию — `main`.
+- GitHub читает `manifest.json` на `HEAD` ветки `main`, поэтому перед заявкой
+  убедитесь, что изменения запушены.
+- Релизы публикуются по тегу, совпадающему с `version` в манифесте (см. «Что
+  читает каталог»).
 
 ## Что читает каталог
 
