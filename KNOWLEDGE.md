@@ -376,10 +376,11 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   Obsidian; плагин в source-режиме ничего не делает.
 - **`@label`** (короткая кросс-ссылка MyST) **не поддерживаем** — в каноне VL её
   нет (`{#kind:label}`/`[#kind:label]`/`{ref}`/`{numref}`). Решение P25.
-- **Настройки — императивные** (`display()`), не декларативные: API
-  `getSettingDefinitions()` требует Obsidian **1.13+**, а `minAppVersion` = 1.4.0.
-  Предупреждение линтера `settings-tab/prefer-setting-definitions` принято
-  осознанно (решение P24, вариант «б»).
+- **Настройки — декларативные + императивный фолбэк.** Спецификация в
+  `src/settings-spec.ts` (чистая); из неё строится и `getSettingDefinitions()`
+  (Obsidian **1.13+**: настройки в поиске; значения читает/пишет
+  `getControlValue`/`setControlValue` в `plugin.settings`), и `display()`
+  (Obsidian < 1.13). `minAppVersion` = 1.4.0 сохраняется — оба пути работают.
 - **`{cite}` без библиографии** рендерится нейтральным маркером `<cite>` и в
   Preview, и в Live (раньше Preview показывал сырой `{cite}`…``).
 - **`{index}`** — одной колонкой (был двухколоночный grid).
@@ -392,9 +393,9 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 > Пункты `P1`, `P2`, `P3`, `P13`, `P14`, `P19`, `P21` **закрыты** (см. §9, «Волна 8»).
 
 - Прочее: слияние списков определений в Live — **сделано**
-  (`mergeAdjacentDefLists`); декларативные настройки — **решено не делать**
-  (P24, `minAppVersion` 1.4); CM-стенд для Live-виджетов и автонумерация
-  `Table N.` — **не сделаны**.
+  (`mergeAdjacentDefLists`); декларативные настройки — **сделаны** (дуальный
+  API, см. §7); CM-стенд Live — **сделан** (`scripts/stand-live.mjs`,
+  `pnpm run stand:live`); автонумерация `Table N.` — **не сделана**.
 - **Примечания:** закрыто — отображение в Live (`review-live.ts`), кнопки
   «Изменить/Убрать» в поповере, владелец цвета `--vl-review-color` (vl-markdown
   не перезаписывает заданный, `resolveReviewColor`).

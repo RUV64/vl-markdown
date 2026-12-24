@@ -925,21 +925,29 @@ function foldingExtension(): Extension {
 }
 
 export function livePreviewExtension(plugin: MarkdownVL): Extension {
-  const md = createVLMarkdown();
-  const field = StateField.define<DecorationSet>({
-    create: (state) => build(state, plugin, md),
-    update: (value, tr) =>
-      tr.docChanged || tr.selection || tr.reconfigured ? build(tr.state, plugin, md) : value,
-    // highest — чтобы виджеты таблиц перекрывали нативный рендер Obsidian.
-    provide: (f) => Prec.highest(EditorView.decorations.from(f)),
-  });
-  const extensions: Extension[] = [field, scrollPreserveExtension()];
+  const extensions: Extension[] = [livePreviewField(plugin), scrollPreserveExtension()];
   try {
     extensions.push(foldingExtension());
   } catch (e) {
     console.error("vl-markdown: сворачивание `:::` недоступно", e);
   }
   return extensions;
+}
+
+/**
+ * Поле разметки Live Preview (StateField). Вынесено отдельно от
+ * `livePreviewExtension`, чтобы его можно было проверять стендом
+ * (`scripts/stand-live.mjs`) без DOM и ViewPlugin.
+ */
+export function livePreviewField(plugin: MarkdownVL): StateField<DecorationSet> {
+  const md = createVLMarkdown();
+  return StateField.define<DecorationSet>({
+    create: (state) => build(state, plugin, md),
+    update: (value, tr) =>
+      tr.docChanged || tr.selection || tr.reconfigured ? build(tr.state, plugin, md) : value,
+    // highest — чтобы виджеты таблиц перекрывали нативный рендер Obsidian.
+    provide: (f) => Prec.highest(EditorView.decorations.from(f)),
+  });
 }
 
 /**
