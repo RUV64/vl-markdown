@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-24
+
+### Added
+
+- **Редакционные примечания `span.vl-review`:** отображение в **Live Preview**
+  (теги скрыты, содержимое подчёркнуто цветом автора, подсказка), кнопки
+  «Изменить/Убрать» в поповере (правка исходника заметки).
+- **Публичный API** `vl-markdown` (`this.api`) для других плагинов:
+  `parseFences`, `fenceAt`.
+- **Декларативные настройки** (Obsidian 1.13+): определения в
+  `getSettingDefinitions()`, настройки появляются в поиске; `display()` —
+  фолбэк для старых версий.
+- Слияние списков определений в Live Edit (`mergeAdjacentDefLists`).
+
+### Changed
+
+- Владелец цвета `--vl-review-color`: `vl-markdown` не перезаписывает уже
+  заданный цвет (его знает `vl-tools` из vault-конфига).
+- Репозиторий — только GitHub (`RUV64/vl-markdown`), зеркал нет.
+
+### Internal
+
+- CM-стенд Live (`scripts/stand-live.mjs`, `pnpm run stand:live`).
+- Тесты: 224 → 240.
+
 ## [1.1.0] — 2026-12-24
 
 Live-редактор стал ближе к Preview, плюс набор исправлений по итогам
