@@ -3,6 +3,7 @@ import { Notice, Plugin, TFile } from "obsidian";
 import { createApi, type VlMarkdownApi } from "./api";
 import { buildDiagnosticsReport } from "./diagnostics";
 import { livePreviewExtension } from "./render/livepreview";
+import { reviewLiveExtension } from "./render/review-live";
 import { readingProcessor } from "./reading";
 import { DEFAULT_SETTINGS, MarkdownVLSettings, MarkdownVLSettingTab } from "./settings";
 import { invalidateCaches } from "./vault";
@@ -53,6 +54,7 @@ export default class MarkdownVL extends Plugin {
     this.registerMarkdownPostProcessor(readingProcessor(this));
     if (this.settings.enableLivePreview) {
       this.registerEditorExtension(livePreviewExtension(this));
+      this.registerEditorExtension(reviewLiveExtension());
     }
     // Сброс кэша исходников/библиографии при изменении файлов.
     this.registerEvent(

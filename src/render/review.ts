@@ -54,3 +54,54 @@ export function reviewText(info: ReviewInfo): string {
     const who = info.to ? `${info.author} → ${info.to}` : info.author;
     return info.note ? `${who}: ${info.note}` : who;
 }
+
+/** Диапазон `span.vl-review` в исходнике (для Live-разметки). */
+export interface ReviewRange {
+    /** Начало открывающего тега. */
+    start: number;
+    /** Начало содержимого. */
+    innerStart: number;
+    /** Конец содержимого. */
+    innerEnd: number;
+    /** Конец закрывающего тега. */
+    end: number;
+    info: ReviewInfo;
+}
+
+const REVIEW_SPAN_RE = /<span\b[^>]*>[\s\S]*?<\/span>/gi;
+
+/** Значение атрибута из строки тега. */
+function attrOf(tag: string, name: string): string {
+    const match = new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i').exec(tag);
+    return match ? match[1] : '';
+}
+
+/** Находит все примечания в исходнике: границы тегов и данные. */
+export function findReviewRanges(text: string): ReviewRange[] {
+    const out: ReviewRange[] = [];
+    REVIEW_SPAN_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = REVIEW_SPAN_RE.exec(text))) {
+        const tagEnd = match[0].indexOf('>');
+        const openTag = match[0].slice(0, tagEnd + 1);
+        if (!/\bvl-review\b/i.test(attrOf(openTag, 'class'))) continue;
+
+        const start = match.index;
+        const innerStart = start + tagEnd + 1;
+        const innerEnd = start + match[0].length - '</span>'.length;
+        out.push({
+            start,
+            innerStart,
+            innerEnd,
+            end: start + match[0].length,
+            info: {
+                author: attrOf(openTag, 'data-author'),
+                note: attrOf(openTag, 'data-note'),
+                to: attrOf(openTag, 'data-to'),
+                color: attrOf(openTag, 'data-color'),
+                margin: attrOf(openTag, 'data-mode') === 'margin',
+            },
+        });
+    }
+    return out;
+}
