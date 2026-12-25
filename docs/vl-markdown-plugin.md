@@ -273,7 +273,7 @@ DEFAULTS = {
   разработки; `styles.css` рядом.
 - `manifest.json`: `{ id: "vl-markdown", name: "VL Markdown", version, minAppVersion, isDesktopOnly: false }`.
 - Установка: вручную в `.obsidian/plugins/vl-markdown/` → включить; для тестеров —
-  **BRAT**; публикация в community plugins — через GitHub-зеркало
+  **BRAT**; публикация в community plugins — через GitHub-репозиторий
   `RUV64/vl-markdown` и портал `community.obsidian.md`
   (`docs/community-plugins-submission.md`).
 - Зависимости (bundled): `markdown-it`, `markdown-it-myst-extras`. Цитаты

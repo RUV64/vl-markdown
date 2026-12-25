@@ -28,13 +28,17 @@
    git push origin X.Y.Z
    ```
 
-## Что происходит после тега
+## Что происходит после push и тега
 
-- **GitLab** job `mirror_github` (`.gitlab-ci.yml`) пушит ветку `main` и теги в
-  GitHub-зеркало `RUV64/vl-markdown`.
-- **GitHub Actions** workflow `Release` (`release.yml`) собирает плагин, проверяет,
-  что версия в `manifest.json` совпадает с тегом, генерирует тело релиза из
-  `CHANGELOG.md` (`pnpm run release:notes`) и прикрепляет к GitHub Release:
+`RUV64/vl-markdown` — основная площадка разработки, поэтому все изменения идут
+прямо в GitHub; отдельного зеркала нет.
+
+- На push в `main` и в pull request workflow **CI** (`.github/workflows/ci.yml`)
+  гоняет typecheck, линтер, тесты, сборку, стенды и `submission:check`.
+- На числовой тег workflow **Release** (`.github/workflows/release.yml`) собирает
+  плагин, проверяет, что версия в `manifest.json` совпадает с тегом, генерирует
+  тело релиза из `CHANGELOG.md` (`pnpm run release:notes`) и прикрепляет к
+  GitHub Release:
   - `release/vl-markdown/main.js`
   - `release/vl-markdown/manifest.json`
   - `release/vl-markdown/styles.css`

@@ -265,17 +265,14 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 
 ## 6. Сборка / публикация
 
-- **Публикация идёт через GitHub-зеркало `RUV64/vl-markdown`** (см.
-  `docs/community-plugins-submission.md`). Основная площадка — GitLab.
-  - `.gitlab-ci.yml`: stage `test` (typecheck + линтер + тесты + build +
-    `submission:check`), stage `release` (build + GitLab Release по тегу),
-    stage `mirror` (`mirror_github` пушит `main` и теги в GitHub; требует masked
-    `GITHUB_MIRROR_TOKEN` — fine-grained PAT с правами **Contents: Read and write**
-    + **Workflows: Read and write** (зеркало пушит `.github/workflows/**`),
-    Metadata добавляется автоматически).
-  - `.github/workflows/`: `ci.yml` и `release.yml` — release собирает плагин по
-    тегу, сверяет версию с `manifest.json` и прикрепляет `main.js`,
-    `manifest.json`, `styles.css` к GitHub Release.
+- **Разработка и публикация идут через публичный GitHub-репозиторий
+  `RUV64/vl-markdown`** (см. `docs/community-plugins-submission.md`) — основную
+  и единственную площадку проекта.
+  - `.github/workflows/ci.yml`: push в `main` / PR — typecheck + линтер + тесты +
+    build + стенды + `submission:check`.
+  - `.github/workflows/release.yml`: по числовому тегу — сборка, сверка версии с
+    `manifest.json`, генерация тела релиза (`pnpm run release:notes`) и GitHub
+    Release с `main.js`, `manifest.json`, `styles.css`.
   - `scripts/validate-submission.mjs` (`pnpm run submission:check`) — локальная
     проверка готовности к каталогу.
 - `build.js` копирует `manifest.json`/`styles.css`/`versions.json`/`main.js`
@@ -360,7 +357,7 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - **`{cite}` без библиографии** рендерится нейтральным маркером `<cite>` и в
   Preview, и в Live (раньше Preview показывал сырой `{cite}`…``).
 - **`{index}`** — одной колонкой (был двухколоночный grid).
-- **Публикация в community plugins** — идёт через GitHub-зеркало
+- **Публикация в community plugins** — идёт через GitHub-репозиторий
   `RUV64/vl-markdown` (`docs/community-plugins-submission.md`); заявка подаётся
   на `community.obsidian.md`.
 

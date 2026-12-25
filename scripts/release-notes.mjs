@@ -3,7 +3,7 @@
  * Генератор тела релиза из CHANGELOG.md.
  *
  * Берёт секцию `## [<version>]` и пишет `release/notes.md`, который
- * release-workflow подставляет в тело GitHub-релиза (и GitLab-релиза).
+ * release-workflow подставляет в тело GitHub-релиза.
  *
  * Запуск: pnpm run release:notes [-- <version>]
  * Без аргумента версия берётся из manifest.json.
