@@ -455,3 +455,20 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   `title` инлайн-виджетов, бейдж ложного условия, отладочные рамки). Тесты: 224 → 234.
   Слияние списков определений в Live (`mergeAdjacentDefLists`, §10 п.16).
   Тесты: 234 → 237.
+  **Декларативные настройки** (`src/settings-spec.ts`, `getSettingDefinitions` +
+  `getControlValue`/`setControlValue`, `display()` как фолбэк) и **CM-стенд Live**
+  (`scripts/stand-live.mjs`, `pnpm run stand:live`, `livePreviewField`).
+  Тесты: 237 → 240.
+- **Релиз 1.2.0:** примечания в Live, кнопки правки в поповере, публичный API,
+  декларативные настройки, слияние deflists, CM-стенд. Тег `1.2.0` запушен;
+  GitHub Release собирает workflow.
+
+## 10. Состояние проекта
+
+- **Репозиторий:** `~/Документы/vlm` (GitHub `RUV64/vl-markdown`), ветка `main`,
+  remote — **HTTPS** (`gh` credential helper; SSH-ключ — deploy key без прав).
+- **Версия:** 1.2.0 (`manifest.json`/`package.json`/`versions.json`); тег `1.2.0`
+  запушен, Release создаёт workflow `.github/workflows/release.yml`.
+- **CI:** `.github/workflows/ci.yml` (typecheck + lint + тесты + build + smoke +
+  `submission:check`); локально — `pnpm run check` (включая `stand:live`).
+- **Тесты:** 240; стенды чтения (4 режима) и Live (`stand:live`).
