@@ -11,6 +11,7 @@ const ALL: LivePlanSettings = {
   enableDirectives: true,
   enableTables: true,
   enableDefLists: true,
+  enableNumlist: true,
 };
 
 const shape = (plans: ReturnType<typeof planLiveBlocks>) =>
@@ -128,8 +129,14 @@ test("planLiveBlocks: выключенные настройки не дают б
     enableDirectives: false,
     enableTables: false,
     enableDefLists: false,
+    enableNumlist: false,
   };
   assert.deepEqual(shape(planLiveBlocks(text, off)), []);
+});
+
+test("planLiveBlocks: пункты numlist — отдельные виджеты (директива не в плане)", () => {
+  const text = [":::{numlist} I,1", "; A", "  ; B"].join("\n");
+  assert.deepEqual(shape(planLiveBlocks(text, ALL)), ["numlist:1-1", "numlist:2-2"]);
 });
 
 test("tableHasVlMarkup: таблицу с VL-разметкой рисуем сами", () => {

@@ -16,6 +16,8 @@ export interface MarkdownVLSettings {
   enableFencedDivs: boolean;
   /** Списки определений `Термин` + `: Определение`. */
   enableDefLists: boolean;
+  /** Иерархические нумерованные списки `:::{numlist}` + пункты `;`. */
+  enableNumlist: boolean;
   /** Кросс-ссылки `{#kind:label}` / `[#kind:label]` / `{ref}` / `{numref}`. */
   enableXrefs: boolean;
   /** Задний указатель `{index}`. */
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: MarkdownVLSettings = {
   enableColumns: true,
   enableFencedDivs: true,
   enableDefLists: true,
+  enableNumlist: true,
   enableXrefs: true,
   enableIndex: true,
   enableCitations: false,
@@ -83,6 +86,7 @@ export const SETTINGS: SettingSpec[] = [
   { key: "enablePageBreak", kind: "toggle", label: "Разрыв страницы ///", desc: "Строка /// → визуальный разделитель." },
   { key: "enableFencedDivs", kind: "toggle", label: "Fenced div ::: {.class}", desc: 'Контейнеры ::: → <div class="…">.' },
   { key: "enableDefLists", kind: "toggle", label: "Списки определений", desc: "«Термин» + «: Определение» → список определений." },
+  { key: "enableNumlist", kind: "toggle", label: "Иерархические списки", desc: ":::{numlist} + пункты `;` (уровни по отступу; номера a/A/б/Б/i/I/1/x/X)." },
   { key: "enableXrefs", kind: "toggle", label: "Кросс-ссылки", desc: "{#fig:label}, [#fig:label], {ref}/{numref} (нумерация локальная)." },
   { key: "enableIndex", kind: "toggle", label: "Указатель {index}", desc: "Роль {index}`термин` и директива {index}." },
   { key: "enableCitations", kind: "toggle", label: "Цитаты CSL (фолбэк)", desc: "{cite}/{bibliography}: numeric или author-date." },

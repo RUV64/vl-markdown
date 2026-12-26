@@ -8,6 +8,7 @@
  */
 
 import type { CodeFence } from "./code-regions";
+import { isNumlistDirectiveText } from "./numlist";
 import { createDiv, queryAll } from "../util";
 
 const OPEN_RE = /^(:{3,})\s*(\S.*)?$/;
@@ -37,6 +38,8 @@ function directText(el: Element): string {
 function openerInfo(node: Node): FenceInfo | null {
   if (!isElement(node)) return null;
   const text = directText(node);
+  // `:::{numlist}` — однострочная директива, не контейнер.
+  if (isNumlistDirectiveText(text)) return null;
   const m = OPEN_RE.exec(text);
   if (!m || !m[2]) return null;
   const parsed = parseFenceInfo(m[2]);

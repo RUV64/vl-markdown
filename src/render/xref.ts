@@ -10,7 +10,8 @@ import { eachTextNode, escapeHtml, replaceTextWithHtml } from "../util";
 
 export interface LabelInfo {
   kind: string;
-  num: number;
+  /** Номер по порядку (для numlist — иерархический, поэтому строка). */
+  num: number | string;
   /** 0-based строка объявления (для перехода из Live Edit). */
   line?: number;
 }
@@ -52,7 +53,7 @@ export function resolveLabelKind(
 }
 
 /** Текст ссылки по виду и номеру («рис. 3», «табл. 1», «(2)», …). */
-export function xrefText(kind: string, num: number): string {
+export function xrefText(kind: string, num: number | string): string {
   switch (kind) {
     case "fig":
       return `рис. ${num}`;
@@ -119,8 +120,10 @@ export function unwrapBracketTags(root: ParentNode): number {
 /**
  * Собирает метки заметки с нумерацией по порядку объявлений (по видам).
  * `withLines` добавляет номер строки объявления (нужно для перехода в Live Edit).
+ * `skipLines` — строки, которые не считать здесь (метки пунктов `numlist`: их
+ * нумерация иерархическая и приходит из `parseNumlist`).
  */
-export function collectLabels(noteText: string, withLines = false): LabelMap {
+export function collectLabels(noteText: string, withLines = false, skipLines?: Set<number>): LabelMap {
   const map: LabelMap = new Map();
   const counts = new Map<string, number>();
   const add = (kind: string, keys: string[], line: number): void => {
@@ -133,6 +136,7 @@ export function collectLabels(noteText: string, withLines = false): LabelMap {
 
   const lines = noteText.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
+    if (skipLines?.has(i)) continue;
     const line = lines[i];
     let m: RegExpExecArray | null;
     DECL_RE.lastIndex = 0;

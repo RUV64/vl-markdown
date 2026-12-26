@@ -15,6 +15,7 @@ export type BlockKind =
   | "page-break-alias"
   | "fenced-div"
   | "def-list"
+  | "numlist"
   | "directive";
 
 export interface BlockLabelMeta {
@@ -59,6 +60,8 @@ export function constructLabel(kind: BlockKind, meta: BlockLabelMeta = {}): stri
     }
     case "def-list":
       return "список определений";
+    case "numlist":
+      return "{numlist}";
     case "directive":
       return `{${meta.name ?? ""}}${meta.arg ? " " + meta.arg : ""}`;
   }

@@ -70,6 +70,7 @@ const CASES = [
   { name: "fenced div", note: "текст\n\n:::{.note}\nВнутри\n:::\n", min: 1 },
   { name: "разрыв страницы", note: "текст\n\n///\n\nещё\n", min: 1 },
   { name: "атрибут {#id}", note: "См. {#sec:a} далее\n", min: 1 },
+  { name: "иерархический список", note: ":::{numlist} I,1\n; A\n  ; B\n", min: 2 },
   { name: "обычный текст", note: "просто текст без конструкций\n", min: 0 },
 ];
 

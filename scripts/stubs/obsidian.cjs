@@ -90,6 +90,33 @@ class Notice {
 	}
 }
 
+/** Заглушка модальных окон Obsidian (в стенде не открываются). */
+class Modal {
+	constructor(app) {
+		this.app = app;
+		this.contentEl = document.createElement("div");
+		this.titleEl = document.createElement("div");
+		this.modalEl = document.createElement("div");
+	}
+	open() {}
+	close() {}
+	onOpen() {}
+	onClose() {}
+}
+
+class SuggestModal extends Modal {
+	constructor(app) {
+		super(app);
+		this.inputEl = document.createElement("input");
+	}
+	setPlaceholder() {}
+	getSuggestions() {
+		return [];
+	}
+	renderSuggestion() {}
+	onChooseSuggestion() {}
+}
+
 let renderHook = null;
 /** Стенд задаёт рендер markdown (в Obsidian — его собственный pipeline). */
 function setRenderHook(fn) {
@@ -113,10 +140,12 @@ module.exports = {
 	Component,
 	MarkdownRenderChild,
 	MarkdownRenderer,
+	Modal,
 	Notice,
 	Plugin,
 	PluginSettingTab,
 	Setting,
+	SuggestModal,
 	TFile,
 	editorInfoField: { __name: "editorInfoField" },
 	editorLivePreviewField: { __name: "editorLivePreviewField" },

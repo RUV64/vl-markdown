@@ -26,6 +26,8 @@ import { parseCodeFences } from "./render/code-regions";
 import { applyFencesToSection, parseFenceBlocks, type FenceBlock } from "./render/fences";
 import { applyDataUriImages, applyImageAttributes, applyImageCaptions } from "./render/images";
 import { parseDirectiveOptions } from "./render/myst";
+import { applyNumlistToSection } from "./render/numlist-dom";
+import { parseNumlist, type NumlistParse } from "./render/numlist";
 import { buildNoteIndex } from "./render/note-index";
 import { resolveReviewColor, reviewInfo, reviewText, setReviewNoteInSource, unwrapReviewInSource, type ReviewInfo, type ReviewMatch } from "./render/review";
 import { ReviewEditModal } from "./review-edit-modal";
@@ -108,7 +110,8 @@ function sourceExpectsWork(sectionText: string): boolean {
     /^\s*\S[^\n]*\n\s*:(?!:)/m.test(sectionText) || // список определений
     /%%.*%%/.test(sectionText) || // комментарий (Obsidian его вырезает)
     /\[#[^\]\s]+\]/.test(sectionText) || // ссылка-подпись `[#fig:label]`
-    /\$\$[\s\S]*?\{#[\w:.-]+\}/.test(sectionText) // формула с меткой
+    /\$\$[\s\S]*?\{#[\w:.-]+\}/.test(sectionText) || // формула с меткой
+    /:::\s*\{numlist\}/.test(sectionText) // иерархический список
   );
 }
 
@@ -116,7 +119,7 @@ function sourceExpectsWork(sectionText: string): boolean {
 function hasOwnMarkup(el: HTMLElement): boolean {
   return Boolean(
     el.querySelector(
-      "dl.vl-deflist, .vl-xref, .vl-label, .vl-chip, .vl-term, .vl-doc, .vl-index-list, " +
+      "dl.vl-deflist, .vl-numlist-item, .vl-xref, .vl-label, .vl-chip, .vl-term, .vl-doc, .vl-index-list, " +
         "table.vl-mmd-table, .vl-pagebreak, .vl-fenced, .vl-grid, .vl-source-directive, .vl-block-embed, .vl-figure"
     )
   );
@@ -528,6 +531,19 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     return blocks;
   };
 
+  // Директивы/пункты `:::{numlist}` — из текста секции (это весь текст заметки),
+  // с кэшем по тексту: одна и та же заметка разбирается один раз.
+  const numlistCache = new Map<string, NumlistParse>();
+  const getNumlist = (text: string): NumlistParse => {
+    let parsed = numlistCache.get(text);
+    if (!parsed) {
+      parsed = parseNumlist(text);
+      if (numlistCache.size > 20) numlistCache.clear();
+      numlistCache.set(text, parsed);
+    }
+    return parsed;
+  };
+
   const processor = async (el: HTMLElement, ctx: MarkdownPostProcessorContext): Promise<void> => {
     const s = plugin.settings;
     // Каждый шаг изолирован: сбой одного не отменяет остальные.
@@ -555,6 +571,7 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     });
 
     const noteText = ctx.sourcePath ? await readNote(app, ctx.sourcePath).catch(() => "") : "";
+    const numlistParse = info ? getNumlist(info.text) : parseNumlist(noteText);
     // Метки и ключи цитат — из кэша на путь (P2): не пересчитываем на каждую секцию.
     const index = ctx.sourcePath
       ? await readNoteIndex(app, ctx.sourcePath)
@@ -573,6 +590,12 @@ export function readingProcessor(plugin: MarkdownVL): MarkdownPostProcessor {
     }
 
     if (s.enablePageBreak) await step("page-break", () => applyPageBreaks(el));
+    if (s.enableNumlist) {
+      await step("numlist", () => {
+        const n = applyNumlistToSection(el, info, numlistParse, md);
+        if (n) logStep("numlist", `обработано строк: ${n}`);
+      });
+    }
     if (s.enableFencedDivs || s.enableColumns) {
       await step("fenced-divs", () => applyFencesToSection(el, info, md, getFenceBlocks));
     }

@@ -135,6 +135,8 @@ math-labels: перерисовка секции …      (шага больше
 | `render/blocks.ts` | `///`, fenced div, `> [!multi-column]`, `queryAll` (выборка с корнем), `restoreCodeBlocks` |
 | `render/code-regions.ts` | `codeLineMask`, `parseCodeFences`, `inlineCodeRanges` |
 | `render/deflist.ts` | `<dl>`: DOM-путь (`splitIntoLines`/`isDefinitionList`/`buildDl`/`applyDefinitionLists`), исходник (`parseDefListRanges`, `buildDefListFromSource`, `plainInline`) |
+| `render/numlist.ts` | иерархический список `:::{numlist}`: разбор по исходнику (`parseNumlist`, `parseNumlistScheme`, `renderCounter`), стили `a/A/б/Б/i/I/1/x/X`, `nodot` |
+| `render/numlist-dom.ts` | отрисовка секции `numlist` (скрытие директивы, пункты с номерами, пункты-заголовки) |
 | `render/labels.ts` | `constructLabel` — подписи конструкций для Live Edit |
 | `render/liveplan.ts` | `planLiveBlocks` — **план блоков** Live Edit (что, где, какая подпись), `tableHasVlMarkup` |
 | `render/myst.ts` | MyST: разбор опций/тела, `parseDirectiveFences`, `listTableToMarkdown`, `glossaryEntries`, `ADMONITIONS`, `evalCondition`, `resolveConditional`, `collectIndexTerms`, `parseSnippets`, `directiveConstruct` |
@@ -155,19 +157,22 @@ math-labels: перерисовка секции …      (шага больше
 1. `info` = `ctx.getSectionInfo(el)` (нужен почти всем шагам).
 2. `restore-code` — возврат текста блоков кода, из которых Obsidian вырезал `%%`.
 3. `page-break` (`///`)
-4. `fenced-divs` — `applyFencesToSection` (сетки/`:::` из исходника целиком)
-5. `columns` (`> [!multi-column]`)
-6. `def-lists` — `applyDefinitionLists`, при неудаче — по исходнику секции
-7. `data-uri-images`, `image-captions`
-8. `math-fences` (```` ```math ````)
-9. `block-embeds` — `![[Заметка#^id]]`, который Obsidian не разрешил (не-ASCII id)
-10. `attributes`, `roles`, `directives` (`{index}`/`{bibliography}` тоже внутри)
-11. `xrefs` (`unwrapBracketTags` → `applyXrefs`), `anchors` (`fixInternalAnchors`)
-12. `substitutions`, `chips`
-13. `mmd-tables`, `grid-tables`, затем `table-inline` — повторный прогон
+4. `numlist` — `applyNumlistToSection`: директива `:::{numlist}` скрывается, пункты
+   `;`/`## ;` получают номера (разбор по исходнику — до `fenced-divs`, чтобы
+   `:::{numlist}` не стал контейнером)
+5. `fenced-divs` — `applyFencesToSection` (сетки/`:::` из исходника целиком)
+6. `columns` (`> [!multi-column]`)
+7. `def-lists` — `applyDefinitionLists`, при неудаче — по исходнику секции
+8. `data-uri-images`, `image-captions`
+9. `math-fences` (```` ```math ````)
+10. `block-embeds` — `![[Заметка#^id]]`, который Obsidian не разрешил (не-ASCII id)
+11. `attributes`, `roles`, `directives` (`{index}`/`{bibliography}` тоже внутри)
+12. `xrefs` (`unwrapBracketTags` → `applyXrefs`), `anchors` (`fixInternalAnchors`)
+13. `substitutions`, `chips`
+14. `mmd-tables`, `grid-tables`, затем `table-inline` — повторный прогон
     ролей/ссылок/подстановок/чипов по **собранным таблицам** (иначе VL-разметка
     в ячейках не обрабатывается, ведь таблицы собираются последними)
-14. `repass` — если по исходнику разметка есть, а в DOM наших элементов нет,
+15. `repass` — если по исходнику разметка есть, а в DOM наших элементов нет,
     проход повторяется один раз через кадр (шаги идемпотентны; ограничение —
     `el.dataset.vlRepass`). Закрывает класс «Obsidian отдал секцию до того, как
     дозаполнил DOM».
@@ -188,7 +193,7 @@ math-labels: перерисовка секции …      (шага больше
   подпись конструкции в правом верхнем углу (`.vl-block-edit`); клик по подписи —
   курсор в исходник. Виджеты: MMD- и grid-таблицы, таблицы с VL-разметкой,
   колонки, ```` ```math ````, `///`, fenced div (в т.ч. алиас `{.page-break}`),
-  списки определений, MyST-директивы.
+  списки определений, пункты `:::{numlist}`, MyST-директивы.
 - **Интерактивные блоки** (`interactive: true` — директивы, таблицы и колонки с
   VL-разметкой): клик по ссылке внутри ведёт к объявлению метки
   (`BlockOptions.resolveLabelLine`), клик мимо ссылок — в исходник блока,
@@ -205,6 +210,9 @@ math-labels: перерисовка секции …      (шага больше
   (`{{ … }}` и алиасы `{page}`…); внутри инлайн-кода (`inlineCodeRanges`) ничего
   не подсвечивается. Инлайн-роли `{ref}`…`` и ссылки `[#kind:label]` рендерятся
   (`InlineWidget`), клик — переход к объявлению метки.
+- **Директива `:::{numlist}`** — служебная строка: скрывается целиком
+  (`Decoration.replace`). Пункты — отдельные виджеты `.vl-numlist-item`; внутри
+  виджета `applyXrefs` скрывает `{#sec:…}` и рисует `[#sec:…]`.
 - `scrollPreserveExtension` (на `EditorView.scrollSnapshot`) сохраняет прокрутку
   при переключении Live Preview ↔ Source.
 
@@ -218,6 +226,7 @@ math-labels: перерисовка секции …      (шага больше
 | `///` и алиас `::: {.page-break}` | ✅ | ✅ (виджет) | `blocks`, `fences` |
 | Fenced divs `::: {.class}`, сетка `::::{grid} N` + `:::{grid-item}` | ✅ | ✅ (виджет) | `fences` |
 | Список определений `Термин` + `: Определение` | ✅ `<dl>` | ✅ (виджет) | `deflist` |
+| Иерархический список `:::{numlist}` + `;` | ✅ | ✅ (виджет) | `numlist`, `numlist-dom` |
 | `:::{div} text-center\|text-end\|text-justify` | ✅ | ✅ | `blocks`/`fences` |
 | Атрибуты `{#id}`/`{.class}`/`{-}`/`^ref` (кириллица тоже) | ✅ (скрыты) | слабая разметка | `attributes` |
 | Картинки: alt-подпись под картинкой | ✅ | — | `images` + CSS `.vl-figure` |
@@ -491,6 +500,13 @@ math-labels: перерисовка секции …      (шага больше
   настроек — только декларативный API Obsidian 1.13+ (`minAppVersion` 1.4.0 →
   1.13.0). Сборка релиза переведена на раскладку ruTypographOB: папка с номером
   версии + zip (`scripts/release-paths.mjs`, `scripts/zip.mjs`; `build.js` удалён).
+- **Иерархические списки (unreleased):** `:::{numlist} <стили>[,nodot]` + пункты
+  `;` (уровень по отступу) и пункты-заголовки `## ; …` (уровень по `#`). Стили
+  `a/A/б/Б/i/I/1/x/X`, `nodot`; разбор по исходнику. `render/numlist.ts`,
+  `render/numlist-dom.ts`, шаг `numlist` в reading view, виджеты пунктов и
+  скрытие директивы в Live, настройка `enableNumlist`. **Связка с xref:**
+  `{#sec:label}` на пункте → метка с иерархическим номером (`[#sec:…]`/`{ref}`).
+  Тесты: 256 → 273.
 
 ## 10. Состояние проекта
 

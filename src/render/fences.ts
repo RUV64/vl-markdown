@@ -15,6 +15,7 @@ import type MarkdownIt from "markdown-it";
 
 import { createDiv, htmlFragment, makeEl, ownerDoc } from "../util";
 import { applyFencedDivs, parseFenceInfo } from "./blocks";
+import { isNumlistDirectiveText } from "./numlist";
 import { renderFragment } from "./pipeline";
 
 export interface FenceInfo {
@@ -51,6 +52,8 @@ const CLOSE_RE = /^(:{3,})\s*$/;
 function openInfo(line: string): FenceInfo | null {
   const m = OPEN_RE.exec(line);
   if (!m || !m[2]) return null;
+  // `:::{numlist}` — однострочная директива, не контейнер.
+  if (isNumlistDirectiveText(line)) return null;
   return { colons: m[1].length, ...parseFenceInfo(m[2]) };
 }
 
@@ -217,7 +220,7 @@ export interface SectionInfo {
   lineEnd: number;
 }
 
-function fragmentNodes(doc: Document, md: MarkdownIt, text: string): Node[] {
+export function fragmentNodes(doc: Document, md: MarkdownIt, text: string): Node[] {
   if (!text.trim()) return [];
   const holder = createDiv(doc);
   holder.appendChild(htmlFragment(doc, renderFragment(md, text)));

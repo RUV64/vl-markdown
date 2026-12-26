@@ -29,6 +29,9 @@ Design and scope: [Плагин Obsidian `vl-markdown` — реализация 
   `::: {.page-break}` is the same separator as `///`.
 - **Definition lists** `Term` + `: Definition` → `<dl class="vl-deflist">`
   (adjacent lists merge, inline markup is preserved).
+- **Hierarchical numbered lists** `:::{numlist} <styles>[,nodot]` + items `;`
+  (level by indentation) and heading items `## ; …` (level by `#`). Counter
+  styles: `a`/`A`, `б`/`Б`, `i`/`I`, `1`, `x`/`X`; `nodot` drops the trailing dot.
 - **Page break `///`** — a visual separator.
 - **Attributes/anchors**: `{#id}`/`{#id .class}`/`{.class}`/`{-}` → hidden
   anchors, `^blockref` → block id (headings get an id, so `[[#anchor]]` works).
@@ -217,6 +220,9 @@ Obsidian, — чтобы автор видел документ так же, к�
   `::: {.page-break}` — тот же разделитель, что `///`.
 - **Списки определений** `Термин` + `: Определение` → `<dl class="vl-deflist">`
   (соседние списки сливаются, inline-разметка сохраняется).
+- **Иерархические нумерованные списки** `:::{numlist} <стили>[,nodot]` + пункты
+  `;` (уровень по отступу) и пункты-заголовки `## ; …` (уровень по `#`). Стили
+  счётчиков: `a`/`A`, `б`/`Б`, `i`/`I`, `1`, `x`/`X`; `nodot` — без точки.
 - **Разрыв страницы `///`** — визуальный разделитель.
 - **Атрибуты/якоря**: `{#id}`/`{#id .class}`/`{.class}`/`{-}` → скрытые якоря,
   `^blockref` → id блока (заголовки получают id — работают `[[#якорь]]`).

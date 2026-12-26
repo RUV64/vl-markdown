@@ -191,6 +191,21 @@
   margin: 0 0 0.4em 1.5em;
 }
 
+/* Иерархические нумерованные списки `:::{numlist}`. */
+.vl-numlist-item {
+  margin: 0.15em 0;
+}
+.vl-numlist-item:not(.vl-numlist-heading) {
+  padding-left: calc((var(--vl-numlist-level, 1) - 1) * 1.5em);
+}
+.vl-numlist-num {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.vl-numlist-heading .vl-numlist-num {
+  color: inherit;
+}
+
 /* Ссылочные роли {term} / {doc} (VL §7). */
 .vl-term,
 .vl-doc {
@@ -554,6 +569,7 @@
 .vl-debug .vl-figure,
 .vl-debug .myst-figure,
 .vl-debug .vl-deflist,
+.vl-debug .vl-numlist-item,
 .vl-debug .vl-xref,
 .vl-debug .vl-chip,
 .vl-debug .vl-label,

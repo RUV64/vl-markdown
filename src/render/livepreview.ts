@@ -39,7 +39,7 @@ import {
 import type MarkdownIt from "markdown-it";
 
 import type MarkdownVL from "../main";
-import { createDiv, createEl, createSpan, escapeHtml, htmlFragment } from "../util";
+import { createDiv, createEl, createSpan, escapeHtml, htmlFragment, makeEl } from "../util";
 import { readEmbed } from "../vault";
 import { collectCitedKeys } from "./citations";
 import { applyChips } from "./chips";
@@ -54,6 +54,8 @@ import { constructLabel } from "./labels";
 import { planLiveBlocks, type LiveBlockPlan } from "./liveplan";
 import { renderMmdTable, tableCaption } from "./mmd-table";
 import { collectIndexTerms, resolveConditional } from "./myst";
+import { collectLabelsWithNumlist } from "./note-index";
+import { isNumlistDirectiveText, type NumlistItem } from "./numlist";
 import { createVLMarkdown, renderInline } from "./pipeline";
 import { simpleRoleHtml } from "./inline-roles";
 import { roleMatches, xrefMatches } from "./live-inline";
@@ -61,7 +63,6 @@ import { applyRoles, CITE_ROLE_NAMES, REF_ROLE_NAMES } from "./roles";
 import { parseDefines, resolveSubstitutions } from "./subst";
 import {
   applyXrefs,
-  collectLabels,
   resolveLabel,
   resolveLabelKind,
   unwrapBracketTags,
@@ -432,6 +433,31 @@ function defListWidget(from: number, range: DefListRange, md: MarkdownIt): Block
   });
 }
 
+function numlistItemWidget(
+  from: number,
+  item: NumlistItem,
+  labels: LabelMap,
+  md: MarkdownIt
+): BlockWidget {
+  return new BlockWidget({
+    from,
+    label: constructLabel("numlist"),
+    signature: `numlist:${item.number}\u0000${item.level}\u0000${item.heading ?? ""}\u0000${item.text}`,
+    fill: (content) => {
+      const doc = content.ownerDocument;
+      const tag = item.heading ? `h${item.heading}` : "div";
+      const el = makeEl(doc, tag, { class: "vl-numlist-item" });
+      if (item.heading) el.classList.add("vl-numlist-heading");
+      el.setAttribute("data-level", String(item.level));
+      el.style.setProperty("--vl-numlist-level", String(item.level));
+      el.appendChild(makeEl(doc, "span", { class: "vl-numlist-num" }, `${item.number} `));
+      el.appendChild(htmlFragment(doc, renderInline(md, item.text)));
+      applyXrefs(el, labels); // скрыть `{#sec:…}`, отрисовать `[#sec:…]`
+      content.appendChild(el);
+    },
+  });
+}
+
 function directiveWidget(
   plugin: MarkdownVL,
   req: DirectiveRequest,
@@ -721,6 +747,8 @@ function widgetFor(
       return gridTableWidget(from, plan.html, plan.raw);
     case "def-list":
       return defListWidget(from, plan.range, md);
+    case "numlist":
+      return numlistItemWidget(from, plan.item, labels, md);
     case "page-break":
       return pageBreakWidget(from);
   }
@@ -750,7 +778,9 @@ function parseNote(state: EditorState, plugin: MarkdownVL, md: MarkdownIt, text:
     key,
     base,
     // `true` — метки с номерами строк: нужны для перехода по ссылке.
-    labels: plugin.settings.enableXrefs ? collectLabels(text, true) : new Map<string, LabelInfo>(),
+    labels: plugin.settings.enableXrefs
+      ? collectLabelsWithNumlist(text, true)
+      : new Map<string, LabelInfo>(),
     plans: planLiveBlocks(text, plugin.settings, { inline: (t) => renderInline(md, t) }),
   };
   return parsedNote;
@@ -797,6 +827,13 @@ function build(state: EditorState, plugin: MarkdownVL, md: MarkdownIt): Decorati
     const codeSpans = inlineCodeRanges(t);
     const insideCode = (pos: number, len: number): boolean =>
       codeSpans.some(([a, b]) => pos < b && pos + len > a);
+
+    // Директива `:::{numlist}` — служебная строка: скрываем целиком.
+    if (!editing && isNumlistDirectiveText(t)) {
+      const end = i < doc.lines ? doc.line(i + 1).from : line.to;
+      ranges.push(Decoration.replace({}).range(line.from, end));
+      continue;
+    }
 
     // Фенс-линии `:::` — слабая разметка (вне курсора).
     if (!editing && FENCE_RE.test(t)) {

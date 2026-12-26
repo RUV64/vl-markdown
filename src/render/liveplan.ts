@@ -23,6 +23,7 @@ import { findGridBlocks } from "./grid-table";
 import { constructLabel } from "./labels";
 import { parseMathFences } from "./math";
 import { findTableBlockRanges, isMmdTable } from "./mmd-table";
+import { parseNumlist, type NumlistItem } from "./numlist";
 
 /** Флаги настроек, влияющие на план блоков. */
 export interface LivePlanSettings {
@@ -33,6 +34,7 @@ export interface LivePlanSettings {
   enableDirectives: boolean;
   enableTables: boolean;
   enableDefLists: boolean;
+  enableNumlist: boolean;
 }
 
 export type LiveBlockPlan =
@@ -43,6 +45,7 @@ export type LiveBlockPlan =
   | { kind: "table"; startLine: number; endLine: number; lines: string[] }
   | { kind: "grid-table"; startLine: number; endLine: number; html: string; raw: string }
   | { kind: "def-list"; startLine: number; endLine: number; range: DefListRange }
+  | { kind: "numlist"; startLine: number; endLine: number; item: NumlistItem }
   | { kind: "page-break"; startLine: number; endLine: number };
 
 export interface PlanOptions {
@@ -172,6 +175,15 @@ export function planLiveBlocks(
     for (const range of parseDefListRanges(plainText)) {
       if (covered.has(range.startLine + 1)) continue;
       add({ kind: "def-list", startLine: range.startLine, endLine: range.endLine, range });
+    }
+  }
+
+  // Пункты `:::{numlist}` — каждый пункт отдельным виджетом (директива скрыта
+  // в `livepreview.ts`). Идут после блоков, чтобы не отбирать их строки.
+  if (settings.enableNumlist) {
+    for (const item of parseNumlist(text).items) {
+      if (covered.has(item.line + 1)) continue;
+      add({ kind: "numlist", startLine: item.line, endLine: item.line, item });
     }
   }
 
