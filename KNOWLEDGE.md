@@ -8,9 +8,9 @@
 > Разбор визуального теста: `docs/etc/vl-markdown-test-findings.md`.
 > Сравнение с `mystmd-syntax` (VS Code): `docs/etc/myst-vscode-comparison.md`.
 > Канон диалекта: `docs/vl-markdown-pure.md`.
-> Родственные плагины: `vl-tools` (`~/Документы/obsidian-plugins/obsidian-vl-tools`,
-> вставка/правка символов и конструкций, редакционные примечания),
-> `vl-collab` (`…/obsidian-vl-collab`, обсуждения и сообщения между авторами).
+> Родственные плагины: `vl-tools` (`~/Документы/vl-tools`,
+> общие утилиты редактора + тулбар) и `vl-collab`
+> (`~/Документы/obsidian-plugins/obsidian-vl-collab`, примечания и сообщения).
 
 ## 1. Что это
 
@@ -236,32 +236,29 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 | VL-разметка внутри ячеек **таблиц** | ✅ (`table-inline`) | ✅ (0.2.13) | `reading`, `livepreview` |
 | VL-разметка внутри ячеек **колонок** | ✅ | ✅ (0.2.14) | `reading`, `livepreview` |
 | Диагностика: версия/шаги, отчёт по документу, журнал | ✅ | ✅ | `diagnostics`, `debug` |
-| Редакционные примечания `span.vl-review` (разметку пишет `vl-tools`) | ✅ | — | `render/review`, `reading` |
+| Редакционные примечания `span.vl-review` (разметку пишет `vl-collab`) | ✅ | — | `render/review`, `reading` |
 
-### 4.1. Редакционные примечания (привязка к `vl-tools`)
+### 4.1. Редакционные примечания (привязка к `vl-collab`)
 
 Разметку `span.vl-review` (атрибуты `data-author`, `data-note`, `data-to`,
-`data-color`, `data-mode="margin"`) **создаёт `vl-tools`**; `vl-markdown` только
+`data-color`, `data-mode="margin"`) **создаёт `vl-collab`**; `vl-markdown` только
 **отображает**:
 
 - `src/render/review.ts` — чистое ядро: `reviewInfo` (чтение атрибутов),
   `colorFromName` (детерминированный `hsl` из имени — совпадает между машинами),
   `reviewColor` (`data-color` → иначе из имени), `reviewText` («автор → кому:
-  примечание»). Тесты: `tests/review.test.ts`.
+  примечание»), `resolveReviewColor`. Тесты: `tests/review.test.ts`.
 - `src/reading.ts` — шаг `review-notes`: цвет в CSS-переменную `--vl-review-color`,
-  подсказка по наведению, **поповер по клику** (закрытие — клик вне/Esc), режим
-  `data-mode="margin"` (вынос на поля).
+  подсказка по наведению, **поповер по клику** (закрытие — клик вне/Esc), кнопки
+  «Изменить/Убрать», режим `data-mode="margin"` (вынос на поля).
 - `styles.css` — подчёркивание `--vl-review-color`, маргинальный бокс, стиль
   поповера. Без `vl-markdown` текст читается (HTML + подчёркивание), поповер не
   работает.
 
-Числовые приоритеты цветов должны совпадать с `vl-tools` (`src/colors.ts`):
-`data-color` → переопределение из vault-конфига (`_vl-tools.json`) → из имени.
-**Известное расхождение:** `vl-markdown` (`render/review.ts`) знает только
-`data-color` + цвет из имени и **не читает** `_vl-tools.json`; переопределения из
-конфига применяет пост-процессор `vl-tools`. Когда включены оба плагина, итоговый
-цвет — тот, чей пост-процессор отработал последним. Решение (кому владеть цветом
-примечаний) — в §8.
+Владелец цвета — тот, кто знает vault-конфиг: **`vl-collab`** (`_vl-collab.json`,
+поле `authors`). `vl-markdown` **не перезаписывает** уже заданный
+`--vl-review-color` (`resolveReviewColor`), поэтому итоговый цвет стабилен
+независимо от порядка пост-процессоров.
 
 ### 4.2. Авторинг VL-конструкций (`src/author/`, миграция из `vl-tools`)
 
@@ -414,9 +411,10 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   (`mergeAdjacentDefLists`); декларативные настройки — **сделаны** (дуальный
   API, см. §7); CM-стенд Live — **сделан** (`scripts/stand-live.mjs`,
   `pnpm run stand:live`); автонумерация `Table N.` — **не сделана**.
-- **Примечания:** закрыто — отображение в Live (`review-live.ts`), кнопки
-  «Изменить/Убрать» в поповере, владелец цвета `--vl-review-color` (vl-markdown
-  не перезаписывает заданный, `resolveReviewColor`).
+- **Примечания:** закрыто — авторство в `vl-collab`, отображение в Live
+  (`review-live.ts`) и кнопки «Изменить/Убрать» в поповере; владелец цвета
+  `--vl-review-color` — `vl-collab` (`_vl-collab.json`); `vl-markdown` не
+  перезаписывает заданный (`resolveReviewColor`).
 
 ## 9. История
 
