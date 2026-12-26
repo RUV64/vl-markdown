@@ -1,6 +1,6 @@
 {
   "name": "obsidian-vl-markdown",
-  "version": "1.3.0",
+  "version": "2.1.0",
   "packageManager": "pnpm@12.30.1",
   "description": "VL Markdown for Obsidian: render VaultLine constructs (MultiMarkdown tables, page break ///, columns, fenced divs, math, attributes) in reading view and live preview",
   "author": "Yuri Rodionov",
@@ -9,10 +9,9 @@
     "node": ">=24.0.0",
     "pnpm": ">=10.0.0"
   },
-  "main": "release/vl-markdown/main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "node esbuild.config.mjs production && node build.js",
+    "build": "node esbuild.config.mjs production",
     "version:bump": "node scripts/bump-version.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -22,7 +21,7 @@
     "stand:live": "node scripts/stand-live.mjs",
     "check:vault": "node scripts/check-vault-links.mjs",
     "check": "pnpm run typecheck && pnpm test && pnpm run lint && pnpm run smoke:reading && pnpm run smoke:reading:element && pnpm run smoke:reading:broken && pnpm run stand:live && pnpm run check:vault",
-    "deploy": "node build.js",
+    "deploy": "node esbuild.config.mjs production",
     "deploy:vault": "node scripts/deploy-vault.mjs",
     "release:local": "pnpm run version:bump && pnpm run build && pnpm run deploy:vault",
     "release:notes": "node scripts/release-notes.mjs",

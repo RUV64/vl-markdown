@@ -30,7 +30,7 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      # Стенды читают release/vl-markdown/main.js, поэтому сборка — до них.
+      # Стенды читают release/vl-markdown-v.<version>/vl-markdown/main.js, поэтому сборка — до них.
       - name: Build
         run: pnpm run build
 

@@ -9,13 +9,13 @@
  * собирается linkedom'ом, markdown — markdown-it.
  *
  * Запуск (из каталога плагина):
- *   pnpm run build            # стенд проверяет release/vl-markdown/main.js
+ *   pnpm run build            # стенд проверяет release/vl-markdown-v.<version>/vl-markdown/main.js
  *   pnpm run smoke:reading    # прогон по тестовому vault
  *
  * Аргументы/переменные:
  *   --vault=<путь>   корень vault Obsidian   (по умолчанию <repo>/docs)
  *   --notes=<путь>   каталог заметок внутри vault (по умолчанию test-vault)
- *   --bundle=<путь>  собранный main.js       (по умолчанию release/vl-markdown/main.js)
+ *   --bundle=<путь>  собранный main.js       (по умолчанию release/vl-markdown-v.<version>/vl-markdown/main.js)
  *   --show=<regex>   печатать HTML секций, чей текст подходит под регулярку
  *
  * Код возврата: 1 — упал шаг плагина или не выполнено ожидание `EXPECT`.
@@ -26,8 +26,11 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { releaseLayout } from "./release-paths.mjs";
+
 const require_ = createRequire(import.meta.url);
 const PLUGIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const RELEASE_PLUGIN_DIR = releaseLayout(PLUGIN_DIR).pluginDir;
 
 /* ─────────────────────────── аргументы ─────────────────────────── */
 
@@ -38,7 +41,7 @@ const arg = (name, fallback) => {
 
 const vaultRoot = path.resolve(arg("vault", path.join(PLUGIN_DIR, "docs", "etc")));
 const notesDir = arg("notes", "test-vault");
-const bundlePath = path.resolve(arg("bundle", path.join(PLUGIN_DIR, "release/vl-markdown/main.js")));
+const bundlePath = path.resolve(arg("bundle", path.join(RELEASE_PLUGIN_DIR, "main.js")));
 const showRe = arg("show", "") ? new RegExp(arg("show", "")) : null;
 /**
  * Что передавать пост-процессору как «секцию»:
@@ -231,8 +234,8 @@ const count = (html) => {
 /* ─────────────────────────── прогон ─────────────────────────── */
 
 const bundleSource = readFileSync(bundlePath, "utf8");
-const manifest = existsSync(path.join(PLUGIN_DIR, "release/vl-markdown/manifest.json"))
-	? JSON.parse(readFileSync(path.join(PLUGIN_DIR, "release/vl-markdown/manifest.json"), "utf8"))
+const manifest = existsSync(path.join(RELEASE_PLUGIN_DIR, "manifest.json"))
+	? JSON.parse(readFileSync(path.join(RELEASE_PLUGIN_DIR, "manifest.json"), "utf8"))
 	: { version: "?" };
 
 const Mod = require_(bundlePath);

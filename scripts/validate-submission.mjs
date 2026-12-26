@@ -6,14 +6,17 @@
  *   • обязательные файлы в корне репозитория;
  *   • поля manifest.json (id, version, minAppVersion, description);
  *   • согласованность manifest.json и versions.json;
- *   • наличие собранных артефактов текущей версии в release/vl-markdown/.
+ *   • наличие собранных артефактов текущей версии в release/vl-markdown-v.<version>/vl-markdown/.
  *
  * Запуск: pnpm run submission:check (после pnpm run build).
  */
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = process.cwd();
+import { releaseLayout } from "./release-paths.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
 const warnings = [];
 
@@ -74,20 +77,21 @@ if (versions[manifest.version] !== manifest.minAppVersion) {
 }
 
 // ─── Артефакты релиза текущей версии ────────────────────────────────
-const pluginDir = join(root, "release", "vl-markdown");
+const pluginDir = releaseLayout(root).pluginDir;
+const pluginRel = relative(root, pluginDir);
 for (const name of ["main.js", "manifest.json"]) {
   if (!existsSync(join(pluginDir, name))) {
-    fail(`нет артефакта релиза: release/vl-markdown/${name} (запустите pnpm run build)`);
+    fail(`нет артефакта релиза: ${pluginRel}/${name} (запустите pnpm run build)`);
   }
 }
 if (!existsSync(join(pluginDir, "styles.css"))) {
-  warn("нет release/vl-markdown/styles.css — стили плагина не попадут в релиз");
+  warn(`нет ${pluginRel}/styles.css — стили плагина не попадут в релиз`);
 }
 if (existsSync(join(pluginDir, "manifest.json"))) {
   const built = JSON.parse(readFileSync(join(pluginDir, "manifest.json"), "utf8"));
   if (built.version !== manifest.version) {
     fail(
-      `release/vl-markdown/manifest.json устарел: ${built.version} != ${manifest.version} ` +
+      `${pluginRel}/manifest.json устарел: ${built.version} != ${manifest.version} ` +
         "(запустите pnpm run build)"
     );
   }

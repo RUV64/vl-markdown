@@ -61,9 +61,9 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            release/vl-markdown/main.js
-            release/vl-markdown/manifest.json
-            release/vl-markdown/styles.css
+            release/vl-markdown-v.${{ steps.version.outputs.version }}/vl-markdown/main.js
+            release/vl-markdown-v.${{ steps.version.outputs.version }}/vl-markdown/manifest.json
+            release/vl-markdown-v.${{ steps.version.outputs.version }}/vl-markdown/styles.css
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
@@ -75,6 +75,6 @@ jobs:
           # помечает отдельной рекомендацией.
           fail_on_unmatched_files: true
           files: |
-            release/vl-markdown/main.js
-            release/vl-markdown/manifest.json
-            release/vl-markdown/styles.css
+            release/vl-markdown-v.${{ steps.version.outputs.version }}/vl-markdown/main.js
+            release/vl-markdown-v.${{ steps.version.outputs.version }}/vl-markdown/manifest.json
+            release/vl-markdown-v.${{ steps.version.outputs.version }}/vl-markdown/styles.css

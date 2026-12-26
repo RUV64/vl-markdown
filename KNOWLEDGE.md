@@ -22,8 +22,9 @@
 - **id / имя:** `vl-markdown` / «VL Markdown» (переименован из `markdown-vl` /
   `obsidian-markdown-vl`)
 - **Установленная копия в vault:** `~/Документы/vline/docs/.obsidian/plugins/vl-markdown/`
-- **Сборка:** `release/vl-markdown/` (gitignore: `release/`, `main.js`, `.tmp/`)
-- **Текущая версия:** смотрите `manifest.json` (на момент письма — 0.2.14; каждая
+- **Сборка:** `release/vl-markdown-v.<version>/vl-markdown/` + рядом
+  `release/vl-markdown-v.<version>.zip` (gitignore: `release/`, `main.js`, `.tmp/`)
+- **Текущая версия:** смотрите `manifest.json` (на момент письма — 2.1.0; каждая
   сборка получает свою версию, см. §2).
 
 ## 2. Команды
@@ -34,7 +35,7 @@ pnpm install
 pnpm run typecheck   # tsc --noEmit
 pnpm run lint        # официальный линтер Obsidian (eslint-plugin-obsidianmd)
 pnpm test            # node --test (linkedom) — сейчас 174 passed
-pnpm run build       # esbuild production → main.js → release/vl-markdown/
+pnpm run build       # esbuild production → release/vl-markdown-v.<version>/ + zip
 pnpm run dev         # esbuild watch
 
 pnpm run check          # ГЛАВНАЯ проверка: typecheck + тесты + линтер + 4 стенда + ссылки
@@ -44,7 +45,7 @@ pnpm run smoke:reading:broken   # стенды с «поломками» (deflis
 pnpm run check:vault    # ссылки/якоря/вложения тестового vault
 
 pnpm run version:bump   # поднять патч-версию (manifest/package/versions)
-pnpm run deploy:vault   # разложить release/vl-markdown в vault
+pnpm run deploy:vault   # разложить release/vl-markdown-v.<version> в vault
 pnpm run release:local  # bump + build + deploy — одна команда на итерацию
 ```
 
@@ -52,8 +53,8 @@ pnpm run release:local  # bump + build + deploy — одна команда на
 
 Obsidian API заменён заглушками (`scripts/stubs/`), DOM собирает linkedom,
 markdown — markdown-it; плагин берётся **собранный**
-(`release/vl-markdown/main.js`), поэтому сначала `pnpm run build` (или
-`release:local`). Стенд прогоняет пост-процессор по всем заметкам
+(`release/vl-markdown-v.<version>/vl-markdown/main.js`), поэтому сначала
+`pnpm run build` (или `release:local`). Стенд прогоняет пост-процессор по всем заметкам
 `docs/etc/test-vault`, считает разметку в результате и сверяет с
 ожиданиями `EXPECT` (минимумы на заметку).
 
@@ -109,9 +110,9 @@ math-labels: перерисовка секции …      (шага больше
 
 Официальный — `eslint-plugin-obsidianmd` 0.6.0 (`~/Документы/github/eslint-plugin`),
 конфиг `eslint.config.mjs` (`obsidianmd.configs.recommended`); `scripts/` в
-`globalIgnores` (Node-инструменты). Осталось 1 предупреждение
-`settings-tab/prefer-setting-definitions` (декларативные настройки требуют
-Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пункт P24).
+`globalIgnores` (Node-инструменты). Предупреждение
+`settings-tab/prefer-setting-definitions` снято: настройки декларативные,
+`minAppVersion` = 1.13.0 (см. §7).
 
 ## 3. Архитектура
 
@@ -316,9 +317,12 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   - `scripts/validate-submission.mjs` (`pnpm run submission:check`) — локальная
     проверка готовности к каталогу.
   - `docs/community-plugins-submission.md` — порядок подачи заявки в каталог.
-- `build.js` копирует `manifest.json`/`styles.css`/`versions.json`/`main.js`
-  в `release/vl-markdown/`; `deploy:vault` — дальше в vault. `main.js` и
-  `release/` — **gitignore** (поставляются через GitHub Releases, не в git).
+- `esbuild.config.mjs` собирает бандл сразу в версионированный каталог релиза
+  (`release/vl-markdown-v.<version>/vl-markdown/main.js`), копирует туда
+  `manifest.json`/`styles.css`/`LICENSE` и (в production) пакует каталог в
+  `release/vl-markdown-v.<version>.zip` (`scripts/zip.mjs` — zip на `node:zlib`,
+  без внешних утилит). `deploy:vault` раскладывает его в vault. `release/` —
+  **gitignore** (поставляется через GitHub Releases, не в git).
 - Версия: `manifest.json` + `package.json` + `versions.json` (правит `version:bump`).
 - **Правило сессии:** каждая сборка, которую отдаём на проверку, имеет свою
   версию (`release:local`), а в тексте отчёта указывается строка из
@@ -391,11 +395,12 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
   Obsidian; плагин в source-режиме ничего не делает.
 - **`@label`** (короткая кросс-ссылка MyST) **не поддерживаем** — в каноне VL её
   нет (`{#kind:label}`/`[#kind:label]`/`{ref}`/`{numref}`). Решение P25.
-- **Настройки — декларативные + императивный фолбэк.** Спецификация в
-  `src/settings-spec.ts` (чистая); из неё строится и `getSettingDefinitions()`
-  (Obsidian **1.13+**: настройки в поиске; значения читает/пишет
-  `getControlValue`/`setControlValue` в `plugin.settings`), и `display()`
-  (Obsidian < 1.13). `minAppVersion` = 1.4.0 сохраняется — оба пути работают.
+- **Настройки — только декларативные (Obsidian 1.13+).** Спецификация в
+  `src/settings-spec.ts` (чистая); из неё строится `getSettingDefinitions()`
+  (настройки в поиске; значения читает/пишет
+  `getControlValue`/`setControlValue` в `plugin.settings`). `minAppVersion` =
+  1.13.0; императивный `display()`-фолбэк для более старых версий убран
+  (совместимость со старыми версиями не поддерживаем).
 - **`{cite}` без библиографии** рендерится нейтральным маркером `<cite>` и в
   Preview, и в Live (раньше Preview показывал сырой `{cite}`…``).
 - **`{index}`** — одной колонкой (был двухколоночный grid).
@@ -408,9 +413,10 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 > Пункты `P1`, `P2`, `P3`, `P13`, `P14`, `P19`, `P21` **закрыты** (см. §9, «Волна 8»).
 
 - Прочее: слияние списков определений в Live — **сделано**
-  (`mergeAdjacentDefLists`); декларативные настройки — **сделаны** (дуальный
-  API, см. §7); CM-стенд Live — **сделан** (`scripts/stand-live.mjs`,
-  `pnpm run stand:live`); автонумерация `Table N.` — **не сделана**.
+  (`mergeAdjacentDefLists`); декларативные настройки — **сделаны** (только
+  декларативный API, Obsidian 1.13+, см. §7); CM-стенд Live — **сделан**
+  (`scripts/stand-live.mjs`, `pnpm run stand:live`); автонумерация `Table N.` —
+  **не сделана**.
 - **Примечания:** закрыто — авторство в `vl-collab`, отображение в Live
   (`review-live.ts`) и кнопки «Изменить/Убрать» в поповере; владелец цвета
   `--vl-review-color` — `vl-collab` (`_vl-collab.json`); `vl-markdown` не
@@ -481,13 +487,17 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - **1.3.0 (миграция авторинга):** VL-конструкции (каталог, палитра, мастера,
   снятие разметки, VL-действия) переехали из `vl-tools` в `src/author/`; настройка
   `commandMode`. Тесты: 240 → 256.
+- **2.1.0 (без совместимости со старыми версиями):** убран `display()`-фолбэк
+  настроек — только декларативный API Obsidian 1.13+ (`minAppVersion` 1.4.0 →
+  1.13.0). Сборка релиза переведена на раскладку ruTypographOB: папка с номером
+  версии + zip (`scripts/release-paths.mjs`, `scripts/zip.mjs`; `build.js` удалён).
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vlm` (GitHub `RUV64/vl-markdown`), ветка `main`,
   remote — **HTTPS** (`gh` credential helper; SSH-ключ — deploy key без прав).
-- **Версия:** 1.3.0 (`manifest.json`/`package.json`/`versions.json`); тег `1.3.0`
-  запушен, Release создаёт workflow `.github/workflows/release.yml`.
+- **Версия:** 2.1.0 (`manifest.json`/`package.json`/`versions.json`); релиз —
+  тег `2.1.0`, Release собирает workflow `.github/workflows/release.yml`.
 - **CI:** `.github/workflows/ci.yml` (typecheck + lint + тесты + build + smoke +
   `submission:check`); локально — `pnpm run check` (включая `stand:live`).
 - **Тесты:** 256; стенды чтения (4 режима) и Live (`stand:live`).

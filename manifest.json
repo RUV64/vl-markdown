@@ -1,8 +1,8 @@
 {
   "id": "vl-markdown",
   "name": "VL Markdown",
-  "version": "1.3.0",
-  "minAppVersion": "1.4.0",
+  "version": "2.1.0",
+  "minAppVersion": "1.13.0",
   "description": "Render VL Markdown constructs in reading view and live preview: MultiMarkdown tables with captions, columns, fenced divs, math, attributes and cross-references, the way VaultLine builds them.",
   "author": "Yuri Rodionov",
   "isDesktopOnly": false

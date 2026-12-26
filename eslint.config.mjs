@@ -10,7 +10,6 @@ export default defineConfig([
     "release",
     ".tmp",
     "main.js",
-    "build.js",
     "esbuild.config.mjs",
     // Node-инструменты разработчика: стенд чтения, проверка ссылок vault, заглушки API.
     "scripts",

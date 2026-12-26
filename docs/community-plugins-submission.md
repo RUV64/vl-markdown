@@ -26,7 +26,7 @@
       `pnpm run submission:check` проходят.
 - [x] CI (GitHub Actions) на Node 24 зелёный.
 - [ ] Аккаунт Obsidian и подключённый GitHub-аккаунт на `community.obsidian.md`.
-- [ ] `minAppVersion` соответствует реально требуемой версии Obsidian (сейчас `1.4.0`).
+- [x] `minAppVersion` соответствует реально требуемой версии Obsidian (сейчас `1.13.0`).
 
 ## Порядок отправки
 
@@ -68,7 +68,7 @@
   совпадает с `version` в манифесте.
 
 Поэтому релиз нужен даже при корректном манифесте в репозитории. Собрать
-артефакты релиза локально: `pnpm run build` → `release/vl-markdown/`.
+артефакты релиза локально: `pnpm run build` → `release/vl-markdown-v.<version>/vl-markdown/`.
 
 ## Локальная проверка
 

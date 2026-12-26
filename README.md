@@ -2,8 +2,8 @@
 
 **English** · [Русский](#русская-версия)
 
-[![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A51.4.0-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-1.0.0-blue)](manifest.json)
+[![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A51.13.0-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md)
+[![Version](https://img.shields.io/badge/version-2.1.0-blue)](manifest.json)
 [![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A524-339933?logo=node.js&logoColor=white)](.nvmrc)
@@ -106,7 +106,8 @@ until it's published, install the plugin in one of the ways below.
 ### Manually
 
 1. `pnpm install && pnpm run build`
-2. Copy `release/vl-markdown/` into `<vault>/.obsidian/plugins/vl-markdown/`.
+2. Copy `release/vl-markdown-v.<version>/vl-markdown/` into
+   `<vault>/.obsidian/plugins/vl-markdown/`.
 3. Enable the plugin in Obsidian.
 
 ## Development
@@ -163,6 +164,10 @@ with just the plugin), they exit successfully with a “skip” message.
 - The GitHub repository is `RUV64/vl-markdown` (the only remote; no mirrors).
   GitHub Actions builds the plugin and attaches `main.js`, `manifest.json` and
   `styles.css` to the GitHub Release.
+- `pnpm run build` produces the versioned layout
+  `release/vl-markdown-v.<version>/vl-markdown/` (`main.js`, `manifest.json`,
+  `styles.css`, `LICENSE`) next to `release/vl-markdown-v.<version>.zip` — the
+  same shape as ruTypographOB.
 
 Details: [`.github/workflows/howto.md`](.github/workflows/howto.md) and
 [`docs/community-plugins-submission.md`](docs/community-plugins-submission.md).
@@ -280,7 +285,7 @@ Obsidian, — чтобы автор видел документ так же, к�
 3. Включить `vl-markdown` в списке установленных плагинов.
 
 **Вручную.** 1. `pnpm install && pnpm run build`. 2. Скопировать
-`release/vl-markdown/` в `<vault>/.obsidian/plugins/vl-markdown/`. 3. Включить
+`release/vl-markdown-v.<version>/vl-markdown/` в `<vault>/.obsidian/plugins/vl-markdown/`. 3. Включить
 плагин в Obsidian.
 
 ### Разработка
@@ -324,6 +329,10 @@ pnpm run submission:check  # проверка готовности к катал
 - Репозиторий на GitHub — `RUV64/vl-markdown` (единственный remote; зеркал нет).
   GitHub Actions собирает плагин и прикрепляет `main.js`, `manifest.json`,
   `styles.css` к GitHub Release.
+- `pnpm run build` собирает версионированную раскладку
+  `release/vl-markdown-v.<version>/vl-markdown/` (`main.js`, `manifest.json`,
+  `styles.css`, `LICENSE`) и рядом `release/vl-markdown-v.<version>.zip` — как в
+  ruTypographOB.
 
 Подробности: [`.github/workflows/howto.md`](.github/workflows/howto.md) и
 [Публикация в Obsidian Community](docs/community-plugins-submission.md).

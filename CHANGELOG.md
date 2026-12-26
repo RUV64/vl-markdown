@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-26
+
+### Changed
+
+- **Убрана совместимость со старыми версиями Obsidian.** Настройки — только
+  декларативные (`getSettingDefinitions()` + `getControlValue`/`setControlValue`);
+  императивный `display()`-фолбэк удалён. `minAppVersion`: **1.4.0 → 1.13.0**.
+
+### Internal
+
+- **Сборка релиза — как в ruTypographOB:** `release/vl-markdown-v.<version>/vl-markdown/`
+  (`main.js`, `manifest.json`, `styles.css`, `LICENSE`) и рядом
+  `release/vl-markdown-v.<version>.zip`. Zip собирается на `node:zlib`
+  (`scripts/zip.mjs`) — без внешних утилит; `build.js` удалён, сборку и упаковку
+  ведёт `esbuild.config.mjs`. Пути релиза — единый источник
+  (`scripts/release-paths.mjs`).
+
 ## [1.3.0] — 2026-12-25
 
 ### Added

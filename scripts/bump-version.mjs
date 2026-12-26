@@ -43,7 +43,7 @@ const version = next.join(".");
 
 manifest.version = version;
 pkg.version = version;
-versions[version] = versions[version] ?? manifest.minAppVersion ?? "1.4.0";
+versions[version] = versions[version] ?? manifest.minAppVersion ?? "1.13.0";
 
 write("manifest.json", manifest);
 write("package.json", pkg);

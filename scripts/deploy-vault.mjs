@@ -15,6 +15,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { releaseLayout } from "./release-paths.mjs";
+
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(dir, "../..");
 
@@ -23,7 +25,7 @@ const arg = (name, fallback) => {
 	return hit ? hit.slice(name.length + 3) : fallback;
 };
 
-const source = path.join(dir, "release/vl-markdown");
+const source = releaseLayout(dir).pluginDir;
 const vault = path.resolve(arg("vault", path.join(repoRoot, "docs")));
 const target = path.join(vault, ".obsidian/plugins/vl-markdown");
 

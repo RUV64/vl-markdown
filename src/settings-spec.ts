@@ -1,9 +1,8 @@
 /**
  * Спецификация настроек `vl-markdown` (чистые данные, без Obsidian).
  *
- * Из неё строится и декларативный `getSettingDefinitions()` (Obsidian 1.13+,
- * поиск по настройкам), и императивный `display()` (Obsidian < 1.13). Держим в
- * одном месте, чтобы реализации не расходились.
+ * Из неё строится декларативный `getSettingDefinitions()` (Obsidian 1.13+,
+ * поиск по настройкам).
  */
 
 export interface MarkdownVLSettings {
