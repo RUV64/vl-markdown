@@ -24,7 +24,7 @@
 - **Установленная копия в vault:** `~/Документы/vline/docs/.obsidian/plugins/vl-markdown/`
 - **Сборка:** `release/vl-markdown-v.<version>/vl-markdown/` + рядом
   `release/vl-markdown-v.<version>.zip` (gitignore: `release/`, `main.js`, `.tmp/`)
-- **Текущая версия:** смотрите `manifest.json` (на момент письма — 2.1.0; каждая
+- **Текущая версия:** смотрите `manifest.json` (на момент письма — 2.2.0; каждая
   сборка получает свою версию, см. §2).
 
 ## 2. Команды
@@ -500,7 +500,7 @@ math-labels: перерисовка секции …      (шага больше
   настроек — только декларативный API Obsidian 1.13+ (`minAppVersion` 1.4.0 →
   1.13.0). Сборка релиза переведена на раскладку ruTypographOB: папка с номером
   версии + zip (`scripts/release-paths.mjs`, `scripts/zip.mjs`; `build.js` удалён).
-- **Иерархические списки (unreleased):** `:::{numlist} <стили>[,nodot]` + пункты
+- **2.2.0 (иерархические списки):** `:::{numlist} <стили>[,nodot]` + пункты
   `;` (уровень по отступу) и пункты-заголовки `## ; …` (уровень по `#`). Стили
   `a/A/б/Б/i/I/1/x/X`, `nodot`; разбор по исходнику. `render/numlist.ts`,
   `render/numlist-dom.ts`, шаг `numlist` в reading view, виджеты пунктов и
@@ -512,8 +512,8 @@ math-labels: перерисовка секции …      (шага больше
 
 - **Репозиторий:** `~/Документы/vlm` (GitHub `RUV64/vl-markdown`), ветка `main`,
   remote — **HTTPS** (`gh` credential helper; SSH-ключ — deploy key без прав).
-- **Версия:** 2.1.0 (`manifest.json`/`package.json`/`versions.json`); релиз —
-  тег `2.1.0`, Release собирает workflow `.github/workflows/release.yml`.
+- **Версия:** 2.2.0 (`manifest.json`/`package.json`/`versions.json`); релиз —
+  тег `2.2.0`, Release собирает workflow `.github/workflows/release.yml`.
 - **CI:** `.github/workflows/ci.yml` (typecheck + lint + тесты + build + smoke +
   `submission:check`); локально — `pnpm run check` (включая `stand:live`).
 - **Тесты:** 256; стенды чтения (4 режима) и Live (`stand:live`).
