@@ -263,6 +263,24 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 цвет — тот, чей пост-процессор отработал последним. Решение (кому владеть цветом
 примечаний) — в §8.
 
+### 4.2. Авторинг VL-конструкций (`src/author/`, миграция из `vl-tools`)
+
+Вставка конструкций переехала из `vl-tools` сюда (знание диалекта — рядом с
+рендером).
+
+- `src/author/catalog.ts` — каталог конструкций (`CONSTRUCTS`), `Insertable`,
+  `allConstructs`, `filterInsertables`, `applyInsertable`, `previewText`,
+  `filterByCategory`, `activeWrapIds`, `slugify`.
+- `src/author/palette-modal.ts` — палитра вставки (поиск, превью).
+- `src/author/convert.ts` + `grid-modal.ts` + `frontmatter-modal.ts` — мастера.
+- `src/author/strip.ts` — `stripVlMarkup`; `src/author/recognize.ts` —
+  VL-умные действия (`{figure}`, `{cite}`, метка) + `src/author/suggest-modal.ts`.
+- `src/author/register.ts` — команды `vl-insert` (палитра), `vl-grid-wizard`,
+  `vl-frontmatter-wizard`, `vl-strip-markup`, `vl-smart-action`; настройка
+  `commandMode` (`off`/`grouped`/`all`) — чтобы **не засорять список команд**
+  (`off` = только палитра).
+- Тесты: `tests/author-*.test.ts`.
+
 ## 5. MyST-директивы (`directives.ts`)
 
 - **Выноски** → callout `> [!type]`: `note`, `tip`/`hint`, `important`,
@@ -462,13 +480,16 @@ Obsidian 1.13+, у плагина `minAppVersion` 1.4.0 — см. план, пу
 - **Релиз 1.2.0:** примечания в Live, кнопки правки в поповере, публичный API,
   декларативные настройки, слияние deflists, CM-стенд. Тег `1.2.0` запушен;
   GitHub Release собирает workflow.
+- **1.3.0 (миграция авторинга):** VL-конструкции (каталог, палитра, мастера,
+  снятие разметки, VL-действия) переехали из `vl-tools` в `src/author/`; настройка
+  `commandMode`. Тесты: 240 → 256.
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vlm` (GitHub `RUV64/vl-markdown`), ветка `main`,
   remote — **HTTPS** (`gh` credential helper; SSH-ключ — deploy key без прав).
-- **Версия:** 1.2.0 (`manifest.json`/`package.json`/`versions.json`); тег `1.2.0`
+- **Версия:** 1.3.0 (`manifest.json`/`package.json`/`versions.json`); тег `1.3.0`
   запушен, Release создаёт workflow `.github/workflows/release.yml`.
 - **CI:** `.github/workflows/ci.yml` (typecheck + lint + тесты + build + smoke +
   `submission:check`); локально — `pnpm run check` (включая `stand:live`).
-- **Тесты:** 240; стенды чтения (4 режима) и Live (`stand:live`).
+- **Тесты:** 256; стенды чтения (4 режима) и Live (`stand:live`).

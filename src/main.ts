@@ -1,6 +1,7 @@
 import { Notice, Plugin, TFile } from "obsidian";
 
 import { createApi, type VlMarkdownApi } from "./api";
+import { registerAuthorCommands } from "./author/register";
 import { buildDiagnosticsReport } from "./diagnostics";
 import { livePreviewExtension } from "./render/livepreview";
 import { reviewLiveExtension } from "./render/review-live";
@@ -18,6 +19,8 @@ export default class MarkdownVL extends Plugin {
     this.api = createApi(this.manifest.version);
     this.applyDebugOutlines();
     this.addSettingTab(new MarkdownVLSettingTab(this.app, this));
+    // Авторинг VL-конструкций (вставка, мастера, снятие разметки, VL-действия).
+    registerAuthorCommands(this);
     // Быстрая проверка, что Obsidian загрузил именно эту версию плагина.
     this.addCommand({
       id: "diagnostics",

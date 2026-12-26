@@ -39,6 +39,8 @@ export interface MarkdownVLSettings {
   cslStyle: string;
   /** Определения `key=value` (как `-oo define=…`): условия и подстановки. */
   defines: string;
+  /** Команды вставки VL-конструкций: off / grouped / all. */
+  commandMode: "off" | "grouped" | "all";
 }
 
 export const DEFAULT_SETTINGS: MarkdownVLSettings = {
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: MarkdownVLSettings = {
   bibPath: "",
   cslStyle: "numeric",
   defines: "",
+  commandMode: "grouped",
 };
 
 /** Вид контрола настройки. */
@@ -109,5 +112,12 @@ export const SETTINGS: SettingSpec[] = [
     label: "Стиль цитирования",
     desc: "numeric или author-date (полный CSL — при сборке VaultLine).",
     options: { numeric: "numeric", "author-date": "author-date" },
+  },
+  {
+    key: "commandMode",
+    kind: "dropdown",
+    label: "Команды вставки VL",
+    desc: "Как выставлять конструкции VL в списке команд: по группам, каждый элемент или только палитра.",
+    options: { off: "Только палитра", grouped: "По группам", all: "Каждый элемент" },
   },
 ];
