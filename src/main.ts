@@ -1,13 +1,25 @@
 import { Notice, Plugin, TFile } from "obsidian";
 
 import { createApi, type VlMarkdownApi } from "./api";
-import { registerAuthorCommands } from "./author/register";
+import {
+  insertInto,
+  openFrontmatterWizard,
+  openGridWizard,
+  openInsertPalette,
+  openSmartAction,
+  registerAuthorCommands,
+  setOutputMode,
+  smartActionAvailable,
+  stripSelectionMarkup,
+} from "./author/register";
 import { buildDiagnosticsReport } from "./diagnostics";
+import { resolveLocale, setLocale, t } from "./i18n";
 import { livePreviewExtension } from "./render/livepreview";
 import { reviewLiveExtension } from "./render/review-live";
 import { readingProcessor } from "./reading";
 import { DEFAULT_SETTINGS, MarkdownVLSettings, MarkdownVLSettingTab } from "./settings";
 import { invalidateCaches } from "./vault";
+import { buildVlProvider, publishProvider, unpublishProvider, type VlProviderHost } from "./vl-tools";
 
 export default class MarkdownVL extends Plugin {
   settings!: MarkdownVLSettings;
@@ -16,15 +28,20 @@ export default class MarkdownVL extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
+    this.applyLanguage();
     this.api = createApi(this.manifest.version);
     this.applyDebugOutlines();
     this.addSettingTab(new MarkdownVLSettingTab(this.app, this));
     // Авторинг VL-конструкций (вставка, мастера, снятие разметки, VL-действия).
     registerAuthorCommands(this);
+    // Провайдер команд для панели `vl-tools` (уровень 1, VL-контракт).
+    this.publishVlProvider();
+    this.app.workspace.onLayoutReady(() => this.publishVlProvider());
+
     // Быстрая проверка, что Obsidian загрузил именно эту версию плагина.
     this.addCommand({
       id: "diagnostics",
-      name: "Диагностика: версия и включённые шаги",
+      name: t("commands.diagnostics"),
       callback: () => {
         const on = (v: boolean) => (v ? "вкл" : "выкл");
         const s = this.settings;
@@ -46,7 +63,7 @@ export default class MarkdownVL extends Plugin {
     // Диагностика документа: что плагин видит в отрендеренной заметке.
     this.addCommand({
       id: "diagnostics-document",
-      name: "Диагностика документа (отчёт в буфер обмена)",
+      name: t("commands.diagnosticsDocument"),
       callback: () => {
         const report = buildDiagnosticsReport(this.app, this);
         void navigator.clipboard?.writeText(report).catch(() => {});
@@ -72,6 +89,11 @@ export default class MarkdownVL extends Plugin {
     );
   }
 
+  onunload(): void {
+    // Снимаем провайдер, чтобы панель `vl-tools` не держала мёртвые кнопки.
+    unpublishProvider(this.app);
+  }
+
   async loadSettings(): Promise<void> {
     const data = (await this.loadData()) as Partial<MarkdownVLSettings> | null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
@@ -88,7 +110,44 @@ export default class MarkdownVL extends Plugin {
 
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
+    this.applyLanguage();
+    this.publishVlProvider();
     this.applyDebugOutlines();
+  }
+
+  /** Устанавливает язык интерфейса по настройке (`auto` → язык Obsidian). */
+  applyLanguage(): void {
+    setLocale(resolveLocale(this.settings.language));
+  }
+
+  /**
+   * Публикует провайдер обработчиков в `vl-tools` (см. `src/vl-tools.ts`).
+   * Идемпотентно; можно вызывать повторно (например, после смены языка).
+   */
+  publishVlProvider(): void {
+    const host: VlProviderHost = {
+      insert: (editor, item) => {
+        if (editor) insertInto(editor, item);
+      },
+      openPalette: (editor, category) => {
+        if (editor) openInsertPalette(this.app, editor, category);
+      },
+      gridWizard: (editor) => {
+        if (editor) openGridWizard(this.app, editor);
+      },
+      frontmatterWizard: (editor) => {
+        if (editor) openFrontmatterWizard(this.app, editor);
+      },
+      stripMarkup: (editor) => {
+        if (editor) stripSelectionMarkup(editor);
+      },
+      smartActionAvailable,
+      smartAction: (editor) => {
+        if (editor) openSmartAction(this.app, editor);
+      },
+      setMode: (mode) => setOutputMode(this.app, mode),
+    };
+    publishProvider(this.app, buildVlProvider(host));
   }
 
   /** Отладка: обвести VL-узлы (настройка «Показывать рамки VL-узлов»). */

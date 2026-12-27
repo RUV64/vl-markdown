@@ -1,0 +1,24 @@
+{
+  "groups.insert": "Вставка",
+  "groups.directives": "Директивы",
+  "groups.roles": "Роли",
+  "groups.labels": "Метки",
+  "groups.substitutions": "Подстановки",
+  "groups.containers": "Сетки/контейнеры",
+  "groups.view": "Вид",
+
+  "commands.insert": "Вставить конструкцию VL",
+  "commands.gridWizard": "Сетка… (мастер)",
+  "commands.frontmatterWizard": "Frontmatter… (мастер)",
+  "commands.stripMarkup": "Снять VL-разметку",
+  "commands.smartAction": "Умное действие по выделению (VL)",
+  "commands.modeReading": "Вид: чтение",
+  "commands.modeLive": "Вид: Live Preview",
+  "commands.modeSource": "Вид: исходник",
+  "commands.diagnostics": "Диагностика: версия и включённые шаги",
+  "commands.diagnosticsDocument": "Диагностика документа (отчёт в буфер обмена)",
+
+  "palette.title": "VL Markdown: вставка",
+
+  "notices.stripNoSelection": "VL: выделите текст."
+}

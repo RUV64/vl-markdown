@@ -3,7 +3,7 @@
 **English** · [Русский](#русская-версия)
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A51.13.0-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-2.2.0-blue)](manifest.json)
+[![Version](https://img.shields.io/badge/version-2.3.0-blue)](manifest.json)
 [![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A524-339933?logo=node.js&logoColor=white)](.nvmrc)
@@ -67,6 +67,17 @@ Design and scope: [Плагин Obsidian `vl-markdown` — реализация 
 - **Block transclusion** `![[Note#^id]]` — including **non-ASCII** identifiers:
   Obsidian only recognizes Latin block anchors, so the plugin finds the rest in
   the note source and renders them itself (`render/embeds.ts`).
+- **VL construct insertion:** a palette (`VL: Insert construction`, `vl-insert`)
+  groups inline, block, directive, role, label, substitution and grid items with
+  live preview; wizards for `::::{grid}` and frontmatter; strip VL markup; smart
+  action for the selection. Command mode (`off`/`grouped`/`all`) controls how many
+  insertion commands appear in the command list.
+- **`vl-tools` panel integration (VL contract, level 1):** publishes toolbar
+  buttons — groups “Insert”, “Directives”, “Roles”, “Labels”, “Substitutions”,
+  “Grids & containers”, “View” — with icons and localized titles, so no manual
+  “External commands” setup is needed. UI language: `auto`/`ru`/`en`.
+- **Output mode commands** `vl-mode-reading` / `vl-mode-live` / `vl-mode-source`
+  switch the active note between reading, live preview and source.
 - **Diagnostics commands:** “VL: Diagnostics” — plugin version and enabled steps
   (confirms that Obsidian loaded this exact build); “VL: Document diagnostics” — a
   report of what the plugin sees in the rendered note (markup counters and DOM
@@ -153,6 +164,10 @@ with just the plugin), they exit successfully with a “skip” message.
 ### Project layout
 
 - `src/render/*` — pure render functions (tested without Obsidian);
+- `src/author/*` — VL construct authoring (catalog, palette, wizards, commands);
+- `src/i18n/*` + `locales/{ru,en}.json` — localization;
+- `src/vl-tools.ts` — provider for the `vl-tools` toolbar (VL contract, level 1);
+- `src/constants/*.json` — catalog and icon maps (data, not code);
 - `src/reading.ts` — `registerMarkdownPostProcessor`;
 - `src/main.ts` — plugin lifecycle.
 
@@ -255,6 +270,17 @@ Obsidian, — чтобы автор видел документ так же, к�
 - **Трансклюзия блоков** `![[Заметка#^id]]` — включая **не-ASCII** идентификаторы:
   Obsidian распознаёт только латинские якоря блоков, остальные плагин находит в
   исходнике заметки и рендерит сам (`render/embeds.ts`).
+- **Вставка VL-конструкций:** палитра (`VL: вставка`, `vl-insert`) группирует
+  инлайн, блоки, директивы, роли, метки, подстановки и сетки с живым превью;
+  мастера `::::{grid}` и frontmatter; снятие VL-разметки; умное действие по
+  выделению. Режим команд (`off`/`grouped`/`all`) задаёт, сколько команд вставки
+  попадает в список команд.
+- **Интеграция с панелью `vl-tools` (VL-контракт, уровень 1):** публикует кнопки
+  панели — группы «Вставка», «Директивы», «Роли», «Метки», «Подстановки»,
+  «Сетки/контейнеры», «Вид» — с иконками и локализованными названиями, поэтому
+  ручная настройка «Внешних команд» не нужна. Язык интерфейса: `auto`/`ru`/`en`.
+- **Команды режимов вывода** `vl-mode-reading` / `vl-mode-live` / `vl-mode-source`
+  переключают активную заметку между чтением, Live Preview и исходником.
 - **Команды диагностики:** «VL: Диагностика» — версия плагина и включённые шаги
   (проверка, что Obsidian загрузил именно эту сборку); «VL: Диагностика документа» —
   отчёт о том, что плагин видит в отрендеренной заметке (счётчики разметки и

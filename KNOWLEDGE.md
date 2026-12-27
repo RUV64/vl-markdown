@@ -24,7 +24,7 @@
 - **Установленная копия в vault:** `~/Документы/vline/docs/.obsidian/plugins/vl-markdown/`
 - **Сборка:** `release/vl-markdown-v.<version>/vl-markdown/` + рядом
   `release/vl-markdown-v.<version>.zip` (gitignore: `release/`, `main.js`, `.tmp/`)
-- **Текущая версия:** смотрите `manifest.json` (на момент письма — 2.2.0; каждая
+- **Текущая версия:** смотрите `manifest.json` (на момент письма — 2.3.0; каждая
   сборка получает свою версию, см. §2).
 
 ## 2. Команды
@@ -146,11 +146,16 @@ math-labels: перерисовка секции …      (шага больше
 | `render/attributes.ts` | `{#id}`/`{.class}`/`{-}`/`^ref` (юникод-идентификаторы, `\p{L}`) |
 | `render/xref.ts` | метки `{#kind:label}`/`(label)=`/`:name:`, ссылки `[#…]` (терпимы пробелы), `unwrapBracketTags`, `resolveLabel` |
 | `render/roles.ts`, `refs.ts`, `index-term.ts`, `citations.ts`, `chips.ts`, `columns.ts`, `embeds.ts` | роли, указатель, цитаты, чипы, колонки, трансклюзия блоков с не-ASCII id |
+| `author/catalog.ts` | каталог конструкций из `src/constants/catalog.json` (типы и чистые функции: `applyInsertable`, `filterInsertables`…, `slugify`) |
+| `output-mode.ts` | `outputModeState` — режим вывода (`reading`/`live`/`source`) → патч состояния `MarkdownView` |
+| `i18n/core.ts` | локализация: словари `locales/{ru,en}.json`, `t()`, `localizedKey()`, `setLocale()` |
+| `vl-tools.ts` | провайдер для панели `vl-tools` (VL-контракт, уровень 1): `buildVlProvider`, `publishProvider`/`unpublishProvider` |
 
 С Obsidian API: `render/directives.ts` (рендер директив через `MarkdownRenderer`),
 `render/livepreview.ts` (виджеты и слабая разметка), `reading.ts` (конвейер
 чтения), `vault.ts` (заметки/`.bib`/вложения), `diagnostics.ts`, `debug.ts`,
-`settings.ts`, `util.ts`.
+`settings.ts`, `util.ts`, `author/register.ts` (команды, мастера, режимы вывода —
+в т.ч. `setOutputMode`), `i18n/index.ts` (`detectLocale` через `getLanguage`).
 
 ### 3.2. Порядок шагов reading view (`reading.ts`)
 
@@ -283,10 +288,18 @@ math-labels: перерисовка секции …      (шага больше
 - `src/author/strip.ts` — `stripVlMarkup`; `src/author/recognize.ts` —
   VL-умные действия (`{figure}`, `{cite}`, метка) + `src/author/suggest-modal.ts`.
 - `src/author/register.ts` — команды `vl-insert` (палитра), `vl-grid-wizard`,
-  `vl-frontmatter-wizard`, `vl-strip-markup`, `vl-smart-action`; настройка
-  `commandMode` (`off`/`grouped`/`all`) — чтобы **не засорять список команд**
-  (`off` = только палитра).
+  `vl-frontmatter-wizard`, `vl-strip-markup`, `vl-smart-action`, режимы вывода
+  `vl-mode-reading`/`vl-mode-live`/`vl-mode-source`; настройка `commandMode`
+  (`off`/`grouped`/`all`) — чтобы **не засорять список команд** (`off` = только
+  палитра). Названия — через i18n.
 - Тесты: `tests/author-*.test.ts`.
+
+**Интеграция с `vl-tools`** (`src/vl-tools.ts`, VL-контракт, уровень 1): при
+загрузке (и по `onLayoutReady`) публикуется провайдер групп и обработчиков
+(кнопки панели с иконками и локализованными названиями), при выгрузке —
+`unregisterHandlers("vl-markdown")`. См. `docs/vlt-recommends.md` (выполнено в
+2.3.0). Каталог конструкций и карты иконок вынесены в JSON
+(`src/constants/catalog.json`, `src/constants/icons.json`).
 
 ## 5. MyST-директивы (`directives.ts`)
 
@@ -507,13 +520,21 @@ math-labels: перерисовка секции …      (шага больше
   скрытие директивы в Live, настройка `enableNumlist`. **Связка с xref:**
   `{#sec:label}` на пункте → метка с иерархическим номером (`[#sec:…]`/`{ref}`).
   Тесты: 256 → 273.
+- **2.3.0 (интеграция с `vl-tools` + i18n):** выполнены рекомендации
+  `docs/vlt-recommends.md` — провайдер обработчиков для панели `vl-tools`
+  (уровень 1) из `onload()`/`onLayoutReady()` + снятие в `onunload()`
+  (`src/vl-tools.ts`, группы «Вставка»/«Директивы»/«Роли»/«Метки»/«Подстановки»/
+  «Сетки/контейнеры»/«Вид», по обработчику на элемент каталога); слой локализации
+  (`src/i18n/`, `locales/{ru,en}.json`, настройка «Язык интерфейса»); команды
+  режимов вывода `vl-mode-*`; константы — в JSON (`src/constants/catalog.json`,
+  `icons.json`). Тесты: 273 → 288.
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vlm` (GitHub `RUV64/vl-markdown`), ветка `main`,
   remote — **HTTPS** (`gh` credential helper; SSH-ключ — deploy key без прав).
-- **Версия:** 2.2.0 (`manifest.json`/`package.json`/`versions.json`); релиз —
-  тег `2.2.0`, Release собирает workflow `.github/workflows/release.yml`.
+- **Версия:** 2.3.0 (`manifest.json`/`package.json`/`versions.json`); релиз —
+  тег `2.3.0`, Release собирает workflow `.github/workflows/release.yml`.
 - **CI:** `.github/workflows/ci.yml` (typecheck + lint + тесты + build + smoke +
   `submission:check`); локально — `pnpm run check` (включая `stand:live`).
-- **Тесты:** 256; стенды чтения (4 режима) и Live (`stand:live`).
+- **Тесты:** 288; стенды чтения (4 режима) и Live (`stand:live`).

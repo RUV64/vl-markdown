@@ -5,6 +5,8 @@
  * поиск по настройкам).
  */
 
+import type { LanguageSetting } from "./i18n/core";
+
 export interface MarkdownVLSettings {
   /** MultiMarkdown-таблицы (caption/colspan/rowspan/multibody). */
   enableTables: boolean;
@@ -42,6 +44,8 @@ export interface MarkdownVLSettings {
   defines: string;
   /** Команды вставки VL-конструкций: off / grouped / all. */
   commandMode: "off" | "grouped" | "all";
+  /** Язык интерфейса: auto (по Obsidian) / ru / en. */
+  language: LanguageSetting;
 }
 
 export const DEFAULT_SETTINGS: MarkdownVLSettings = {
@@ -63,6 +67,7 @@ export const DEFAULT_SETTINGS: MarkdownVLSettings = {
   cslStyle: "numeric",
   defines: "",
   commandMode: "grouped",
+  language: "auto",
 };
 
 /** Вид контрола настройки. */
@@ -122,5 +127,12 @@ export const SETTINGS: SettingSpec[] = [
     label: "Команды вставки VL",
     desc: "Как выставлять конструкции VL в списке команд: по группам, каждый элемент или только палитра.",
     options: { off: "Только палитра", grouped: "По группам", all: "Каждый элемент" },
+  },
+  {
+    key: "language",
+    kind: "dropdown",
+    label: "Язык интерфейса",
+    desc: "Названия команд и кнопок панели vl-tools. auto — язык Obsidian.",
+    options: { auto: "Авто", ru: "Русский", en: "English" },
   },
 ];
