@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] — 2026-12-27
+
+### Added
+
+- **Интеграция с панелью `vl-tools` (VL-контракт, уровень 1).** Провайдер
+  `{ pluginId, pluginName, version, groups, handlers }` публикуется из `onload()`
+  и по `onLayoutReady()`, снимается в `onunload()` (`src/vl-tools.ts`). Группы:
+  «Вставка», «Директивы», «Роли», «Метки», «Подстановки», «Сетки/контейнеры»,
+  «Вид»; обработчик на каждый элемент каталога, с иконками
+  (`src/constants/icons.json`) и локализованными названиями.
+- **Слой локализации** (`src/i18n/core.ts`, `src/i18n/index.ts`,
+  `locales/{ru,en}.json`) по схеме `rutypograph-ob`/`vl-tools`: плоские ключи,
+  JSON компилируется в бандл. Настройка «Язык интерфейса» (`auto`/`ru`/`en`).
+- **Команды режимов вывода** `vl-mode-reading`, `vl-mode-live`, `vl-mode-source`
+  (группа «Вид»): переключают reading / Live Preview / исходник
+  (`src/output-mode.ts` + `author/register.ts`).
+
+### Changed
+
+- **Константы вынесены в JSON:** каталог конструкций — `src/constants/catalog.json`
+  (читает `src/author/catalog.ts`), карты иконок — `src/constants/icons.json`.
+- **id команд** приведены к префиксу `vl-` (`vl-insert-<item>` — по id, а не по
+  транслиту метки); названия команд и палитры — через i18n.
+
 ## [2.2.0] — 2026-12-26
 
 ### Added
