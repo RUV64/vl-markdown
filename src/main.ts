@@ -20,6 +20,8 @@ import { readingProcessor } from "./reading";
 import { DEFAULT_SETTINGS, MarkdownVLSettings, MarkdownVLSettingTab } from "./settings";
 import { invalidateCaches } from "./vault";
 import { buildVlProvider, publishProvider, unpublishProvider, type VlProviderHost } from "./vl-tools";
+// Саморегистрация встроенных конструкций (markdown-it плагины, live-проходы, роли).
+import "./render/constructs/index";
 
 export default class MarkdownVL extends Plugin {
   settings!: MarkdownVLSettings;
@@ -42,21 +44,37 @@ export default class MarkdownVL extends Plugin {
     this.addCommand({
       id: "diagnostics",
       name: t("commands.diagnostics"),
-      callback: () => {
+      callback: async () => {
         const on = (v: boolean) => (v ? "вкл" : "выкл");
         const s = this.settings;
-        new Notice(
-          [
-            `vl-markdown ${this.manifest.version}`,
-            `live preview: ${on(s.enableLivePreview)}`,
-            `таблицы: ${on(s.enableTables)} · колонки: ${on(s.enableColumns)} · ` +
-              `fenced div: ${on(s.enableFencedDivs)} · списки определений: ${on(s.enableDefLists)}`,
-            `директивы: ${on(s.enableDirectives)} · формулы: ${on(s.enableMath)} · ` +
-              `кросс-ссылки: ${on(s.enableXrefs)} · чипы: ${on(s.enableChips)}`,
-            `defines: ${s.defines ? s.defines.replace(/\n+/g, " · ") : "(пусто)"}`,
-          ].join("\n"),
-          15000
-        );
+        const { listMdPlugins } = await import("./render/pipeline");
+        const { listRegisteredDirectives } = await import("./render/directive-registry");
+        const { listLiveBlockPasses } = await import("./render/liveplan");
+        const { READING_PASS_ORDER } = await import("./render/reading-order");
+        const { listRoleSpecs } = await import("./render/role-registry");
+        const md = listMdPlugins().map((p) => `${p.id}@${p.order}`).join(", ");
+        const dirs = listRegisteredDirectives();
+        const lp = listLiveBlockPasses().map((p) => `${p.id}@${p.order}`).join(", ");
+        const rp = Object.entries(READING_PASS_ORDER).sort((a,b)=>a[1]-b[1]).map(([k,v])=>`${k}@${v}`).join(", ");
+        const roles = listRoleSpecs().map((r)=>`${r.id}:${r.kind}@${r.order}`).join(", ");
+        const report = [
+          `vl-markdown ${this.manifest.version}`,
+          `live preview: ${on(s.enableLivePreview)}`,
+          `таблицы: ${on(s.enableTables)} · колонки: ${on(s.enableColumns)} · ` +
+            `fenced div: ${on(s.enableFencedDivs)} · списки определений: ${on(s.enableDefLists)}`,
+          `директивы: ${on(s.enableDirectives)} · формулы: ${on(s.enableMath)} · ` +
+            `кросс-ссылки: ${on(s.enableXrefs)} · чипы: ${on(s.enableChips)}`,
+          `defines: ${s.defines ? s.defines.replace(/\n+/g, " · ") : "(пусто)"}`,
+          "",
+          "Реестр (самозаявленные конструкции):",
+          `md-плагины (${listMdPlugins().length}): ${md}`,
+          `директивы (${dirs.length}): ${dirs.join(", ")}`,
+          `live-блоки (${listLiveBlockPasses().length}): ${lp}`,
+          `reading-проходы (${Object.keys(READING_PASS_ORDER).length}): ${rp}`,
+          `роли (${listRoleSpecs().length}): ${roles}`,
+        ].join("\n");
+        await navigator.clipboard?.writeText(report).catch(() => {});
+        new Notice(report, 20000);
       },
     });
 

@@ -1,0 +1,25 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [
+    {
+      "id": "doc:АБВГ.123456.001",
+      "kind": "doc",
+      "num": 1,
+      "line": 0
+    }
+  ],
+  "citedKeys": [],
+  "issues": []
+}

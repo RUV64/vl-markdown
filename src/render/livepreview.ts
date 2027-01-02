@@ -37,34 +37,35 @@ import {
   renderMath,
 } from "obsidian";
 import type MarkdownIt from "markdown-it";
+import { BlockWidget } from "./live-block-widget";
+import { DataUriImageWidget, ImageWidget, InlineWidget } from "./live-inline-widgets";
 
 import type MarkdownVL from "../main";
 import { createDiv, createEl, createSpan, escapeHtml, htmlFragment, makeEl } from "../util";
 import { readEmbed } from "../vault";
-import { collectCitedKeys } from "./citations";
+import { parseIR } from "./ir";
 import { applyChips } from "./chips";
 import type { ColumnBlock } from "./columns";
 import type { DefListRange } from "./deflist";
 import { renderDirective, type DirectiveContext, type DirectiveRequest } from "./directives";
 import { applyFencesToSection, parseFenceBlocks, renderFenceNode, type FenceBlock } from "./fences";
-import { parseImageAttributes, resolveDataUriInline } from "./images";
-import { indexSlug } from "./index-term";
 import { inlineCodeRanges } from "./code-regions";
 import { constructLabel } from "./labels";
 import { planLiveBlocks, type LiveBlockPlan } from "./liveplan";
+import { setBlockRendererRegistrar } from "./constructs/define";
 import { renderMmdTable, tableCaption } from "./mmd-table";
 import { collectIndexTerms, resolveConditional } from "./myst";
-import { collectLabelsWithNumlist } from "./note-index";
 import { isNumlistDirectiveText, type NumlistItem } from "./numlist";
 import { createVLMarkdown, renderInline } from "./pipeline";
-import { simpleRoleHtml } from "./inline-roles";
+import { roleInlineHtml } from "./role-inline";
 import { roleMatches, xrefMatches } from "./live-inline";
-import { applyRoles, CITE_ROLE_NAMES, REF_ROLE_NAMES } from "./roles";
-import { parseDefines, resolveSubstitutions } from "./subst";
+import { applyRoles } from "./roles";
+import { buildRoleHandlers } from "./role-handlers";
+import { resolveSubstitutions } from "./subst";
+import { buildEnv } from "./env";
 import {
   applyXrefs,
   resolveLabel,
-  resolveLabelKind,
   unwrapBracketTags,
   xrefText,
   type LabelInfo,
@@ -74,7 +75,9 @@ import {
 const CHIP_RE = /\{\{[^{}]*\}\}/g;
 /** Алиас `{page}`/`{title}`/… (VL §12.2) — тоже чип в Live Edit. */
 const CHIP_ALIAS_RE = /\{(?:page|pages|title|chapter|section|date|time|name)\}/g;
-const ATTR_RE = /\{[#.][^}]*\}|\{-\}/g;
+const ATTR_RE = /\{[#.][^}]*\}|\{-\}|\{[\p{L}\p{N}_-]+="[^"]*"\}/gu;
+/** Инлайн-сноска `^[текст]` — слабая разметка в Live. */
+const INLINE_FN_RE = /\^\[[^\]\n]*\]/g;
 /** Опции директив `:key: value` (внутри ```{figure}```/`{code-cell}` и т. п.). */
 const OPT_RE = /^\s*(:[\w-]+:)/;
 const BLOCKREF_RE = /\s\^[\p{L}\p{N}][\p{L}\p{N}-]*\s*$/u;
@@ -100,122 +103,11 @@ interface LiveBase {
   bibPath: string;
 }
 
-/* ────────────────────────── блочный виджет (общий) ────────────────────────── */
-
-interface BlockOptions {
-  /** Позиция начала исходника — куда встаёт курсор по клику на подпись. */
-  from: number;
-  /** Подпись конструкции в правом верхнем углу. */
-  label: string;
-  /** Подпись + содержимое: при изменении виджет пересоздаётся. */
-  signature: string;
-  /** Блок «съедает» события: содержимое интерактивно, правка — по подписи. */
-  interactive?: boolean;
-  /** Подсветить блок предупреждением (напр. ложное условие `{if}`/`{only}`). */
-  warn?: boolean;
-  /** Наполняет контейнер; асинхронный вариант поддерживается. */
-  fill: (content: HTMLElement, view: EditorView) => void | Promise<void>;
-  /** Строка объявления метки по её имени — для перехода по ссылке в содержимом. */
-  resolveLabelLine?: (label: string) => number | null;
-  teardown?: () => void;
-}
-
-class BlockWidget extends WidgetType {
-  constructor(private opts: BlockOptions) {
-    super();
-  }
-
-  eq(other: BlockWidget): boolean {
-    return (
-      other.opts.from === this.opts.from &&
-      other.opts.label === this.opts.label &&
-      other.opts.signature === this.opts.signature &&
-      other.opts.warn === this.opts.warn
-    );
-  }
-
-  toDOM(view: EditorView): HTMLElement {
-    const doc = view.dom.ownerDocument;
-    const wrapper = createDiv(doc);
-    wrapper.className = "vl-block";
-    if (this.opts.warn) wrapper.classList.add("vl-block-warn");
-
-    const edit = createEl(doc, "button");
-    edit.type = "button";
-    edit.className = "vl-block-edit";
-    edit.textContent = this.opts.label;
-    edit.setAttribute("aria-label", `Перейти к исходнику: ${this.opts.label}`);
-    edit.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      view.dispatch({ selection: { anchor: this.opts.from }, scrollIntoView: true });
-      view.focus();
-    });
-
-    const content = createDiv(doc);
-    content.className = "markdown-rendered vl-block-content";
-    wrapper.append(edit, content);
-
-    // Интерактивный блок (директива): клик по телу — правка исходника,
-    // но ссылки и чекбоксы внутри работают как обычно.
-    if (this.opts.interactive) {
-      content.addEventListener("click", (ev) => {
-        const target = ev.target as Element | null;
-        // Ссылка-подпись внутри содержимого — переход к объявлению метки.
-        const link = target?.closest?.("a[href^='#'], a.vl-xref") as HTMLAnchorElement | null;
-        const href = link?.getAttribute("href") ?? "";
-        const label = href.startsWith("#") ? href.slice(1) : "";
-        if (label) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          this.jump(view, this.opts.resolveLabelLine?.(label) ?? null);
-          return;
-        }
-        if (target?.closest?.("a, button, input, textarea, select, [contenteditable]")) return;
-        // Выделяли текст внутри блока — не мешаем.
-        const selection = content.ownerDocument.getSelection?.();
-        if (selection && !selection.isCollapsed) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        view.dispatch({ selection: { anchor: this.opts.from }, scrollIntoView: true });
-        view.focus();
-      });
-    }
-
-    try {
-      const result = this.opts.fill(content, view);
-      if (result && typeof result.then === "function") {
-        void result
-          .then(() => view.requestMeasure())
-          .catch((e) => console.error("vl-markdown: блок не отрендерился", e));
-      }
-    } catch (e) {
-      console.error("vl-markdown: блок не отрендерился", e);
-    }
-    return wrapper;
-  }
-
-  /** Переход к строке объявления метки (или в исходник блока, если её нет). */
-  private jump(view: EditorView, line: number | null): void {
-    const lines = view.state.doc.lines;
-    const pos =
-      line == null ? this.opts.from : view.state.doc.line(Math.min(Math.max(line, 0) + 1, lines)).from;
-    view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
-    view.focus();
-  }
-
-  ignoreEvent(): boolean {
-    return this.opts.interactive ?? false;
-  }
-
-  destroy(): void {
-    this.opts.teardown?.();
-  }
-}
+/* Блочный виджет вынесен в `live-block-widget.ts`. */
 
 /* ───────────────────────────── фабрики виджетов ───────────────────────────── */
 
-function pageBreakWidget(from: number): BlockWidget {
+export function pageBreakWidget(from: number): BlockWidget {
   return new BlockWidget({
     from,
     label: constructLabel("page-break"),
@@ -247,30 +139,6 @@ function mathWidget(from: number, source: string): BlockWidget {
   });
 }
 
-/** Обработчики ролей для содержимого ячеек (те же подписи, что в Live Edit). */
-function roleHandlers(
-  labels: LabelMap
-): Record<string, (target: string, doc: Document) => Node | null> {
-  const make =
-    (role: string) =>
-    (target: string, doc: Document): Node =>
-      htmlFragment(doc, roleInline(role, target, labels).html);
-  return {
-    ref: make("ref"),
-    numref: make("numref"),
-    term: make("term"),
-    doc: make("doc"),
-    cite: make("cite"),
-    index: make("index"),
-  };
-}
-
-/**
- * Дорисовывает ячейки таблицы: markdown рендерит Obsidian (внутри ячейки нужны
- * wikilinks, `==`, `#тег`), после чего по DOM проходят VL-шаги — ссылки-подписи,
- * роли, чипы. Внутри перекрытого виджетом диапазона инлайн-декорации CodeMirror
- * не видны, поэтому ячейки обрабатываем здесь.
- */
 async function fillCells(
   content: HTMLElement,
   cells: string[],
@@ -283,7 +151,12 @@ async function fillCells(
   const app = plugin.app;
   const component = new Component();
   plugin.addChild(component);
-  const roles = roleHandlers(labels);
+  const roles = buildRoleHandlers({
+    labels,
+    citeState: null,
+    enableIndex: plugin.settings.enableIndex,
+    renderMath: (tex, display) => renderMath(tex, display),
+  });
   for (const placeholder of Array.from(content.querySelectorAll("[data-vl-cell]"))) {
     const index = Number(placeholder.getAttribute("data-vl-cell"));
     const text = cells[index] ?? "";
@@ -507,140 +380,7 @@ function directiveWidget(
  * Картинка с `data:`-URI, внутри которого вложение (`![[file]]`): Obsidian сам
  * вложение в URL не раскрывает и показывает «битую» картинку — раскрываем мы.
  */
-class DataUriImageWidget extends WidgetType {
-  constructor(
-    private alt: string,
-    private src: string,
-    private readFile: (name: string) => Promise<string | null>
-  ) {
-    super();
-  }
-  eq(other: DataUriImageWidget): boolean {
-    return other.src === this.src && other.alt === this.alt;
-  }
-  toDOM(view: EditorView): HTMLElement {
-    const img = createEl(view.dom.ownerDocument, "img");
-    img.className = "vl-lp-image";
-    img.setAttribute("alt", this.alt);
-    void resolveDataUriInline(this.src, this.readFile)
-      .then((url) => {
-        if (url) img.setAttribute("src", url);
-        view.requestMeasure();
-      })
-      .catch(() => {});
-    return img;
-  }
-  ignoreEvent(): boolean {
-    return false;
-  }
-}
-
-/**
- * Картинка `![alt](url){attrs}` в Live: Obsidian рисует её нативно — без подписи
- * из alt и без атрибутов. Собираем `<figure>` сами (как в Preview).
- */
-class ImageWidget extends WidgetType {
-  constructor(
-    private plugin: MarkdownVL,
-    private sourcePath: string,
-    private alt: string,
-    private url: string,
-    private attrText: string
-  ) {
-    super();
-  }
-  eq(other: ImageWidget): boolean {
-    return other.alt === this.alt && other.url === this.url && other.attrText === this.attrText;
-  }
-  private basename(): string {
-    return (this.url.split(/[?#]/)[0].split(/[\\/]/).pop() ?? "").trim();
-  }
-  toDOM(view: EditorView): HTMLElement {
-    const doc = view.dom.ownerDocument;
-    const app = this.plugin.app;
-    const figure = createEl(doc, "figure");
-    figure.className = "vl-figure";
-    const img = createEl(doc, "img");
-    img.alt = this.alt;
-    const dest = app.metadataCache.getFirstLinkpathDest(this.url, this.sourcePath);
-    img.src = dest ? app.vault.adapter.getResourcePath(dest.path) : this.url;
-    if (this.attrText) {
-      const attrs = parseImageAttributes(this.attrText.replace(/^\{/, "").replace(/\}$/, ""));
-      if (attrs) {
-        for (const cls of attrs.classes) img.classList.add(cls);
-        if (attrs.id) img.id = attrs.id;
-        if (attrs.width) img.style.width = attrs.width;
-        if (attrs.height) img.style.height = attrs.height;
-        if (attrs.align === "left" || attrs.align === "right") {
-          img.classList.add(`vl-float-${attrs.align}`);
-          figure.classList.add(`vl-float-${attrs.align}`);
-        }
-      }
-    }
-    figure.appendChild(img);
-    const caption = this.alt.trim();
-    if (caption && caption !== this.basename()) {
-      const cap = createEl(doc, "figcaption");
-      cap.className = "vl-figcaption";
-      cap.textContent = caption;
-      figure.appendChild(cap);
-    }
-    return figure;
-  }
-  ignoreEvent(): boolean {
-    return false;
-  }
-}
-
-/**
- * Инлайн-виджет: роль `{ref}`…``/`{term}`…`` или ссылка `[#kind:label]`.
- *
- * Клик по ссылке — **переход к объявлению** (`targetLine`), если метка не
- * найдена — курсор в исходник ссылки (правка). Клик по соседнему тексту
- * виджет не трогает — это обычное редактирование.
- */
-class InlineWidget extends WidgetType {
-  constructor(
-    private html: string,
-    private from: number,
-    private targetLine: number | null,
-    /** Исходник конструкции (`{ref}`fig:logo`` / `[#fig:logo]`) — в `title`. */
-    private source = ""
-  ) {
-    super();
-  }
-  eq(other: InlineWidget): boolean {
-    return (
-      other.html === this.html &&
-      other.from === this.from &&
-      other.targetLine === this.targetLine &&
-      other.source === this.source
-    );
-  }
-  toDOM(view: EditorView): HTMLElement {
-    const doc = view.dom.ownerDocument;
-    const holder = createSpan(doc);
-    holder.className = "vl-lp-inline vl-lp-link";
-    if (this.source) holder.title = this.source;
-    holder.appendChild(htmlFragment(doc, this.html));
-    holder.addEventListener("mousedown", (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      const docLines = view.state.doc.lines;
-      const pos =
-        this.targetLine == null
-          ? this.from
-          : view.state.doc.line(Math.min(Math.max(this.targetLine, 0) + 1, docLines)).from;
-      view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
-      view.focus();
-    });
-    return holder;
-  }
-  // События виджета обрабатываем сами: переход по ссылке.
-  ignoreEvent(): boolean {
-    return true;
-  }
-}
+/* Инлайн-виджеты вынесены в `live-inline-widgets.ts`. */
 
 function isEditing(state: EditorState, from: number, to: number): boolean {
   return state.selection.ranges.some((r) => r.from <= to && r.to >= from);
@@ -648,75 +388,83 @@ function isEditing(state: EditorState, from: number, to: number): boolean {
 
 /** HTML инлайн-роли (`{ref}`…``, `{term}`…`` …) и строка метки для перехода. */
 function roleInline(role: string, target: string, labels: LabelMap): { html: string; line: number | null } {
-  const simple = simpleRoleHtml(role, target);
-  if (simple !== null) return { html: simple, line: null };
-
-  const m = /^(.*?)\s*<([^<>]+)>\s*$/.exec(target);
-  const display = (m ? m[1].trim() || m[2].trim() : target).trim();
-  const value = (m ? m[2].trim() : target).trim();
-
-  if (REF_ROLE_NAMES.includes(role)) {
-    const kind =
-      role === "eq" ? "eq" : role.startsWith("prf") || role.startsWith("proof") ? "prf" : undefined;
-    const info = resolveLabelKind(labels, value, kind);
-    const text = info ? xrefText(info.kind, info.num) : display;
-    return {
-      html: `<a class="vl-xref${info ? "" : " vl-xref-missing"}">${escapeHtml(text)}</a>`,
-      line: info?.line ?? null,
-    };
-  }
-  if (CITE_ROLE_NAMES.includes(role)) {
-    return { html: `<cite class="vl-cite" data-cite-key="${escapeHtml(value)}">${escapeHtml(display)}</cite>`, line: null };
-  }
-
-  switch (role) {
-    case "term":
-      return { html: `<span class="vl-term" data-term="${escapeHtml(value)}">${escapeHtml(display)}</span>`, line: null };
-    case "doc":
-      return { html: `<span class="vl-doc" data-doc="${escapeHtml(value)}">${escapeHtml(display)}</span>`, line: null };
-    case "index":
-      return {
-        html: `<span class="vl-index-mark" id="vlidx-${escapeHtml(indexSlug(value))}" data-term="${escapeHtml(value)}">${escapeHtml(display)}</span>`,
-        line: null,
-      };
-    case "math":
-      try {
-        return { html: renderMath(value, false).outerHTML, line: null };
-      } catch {
-        return { html: `<code class="vl-math-role">${escapeHtml(value)}</code>`, line: null };
-      }
-    default:
-      return { html: escapeHtml(display), line: null };
-  }
+  // Общая реализация с reading view: role-inline.ts.
+  return roleInlineHtml(role, target, labels, (tex) => renderMath(tex, false).outerHTML);
 }
 
-function buildBase(state: EditorState, plugin: MarkdownVL, text: string): LiveBase {
+function buildBase(state: EditorState, plugin: MarkdownVL, text: string, citedKeys: string[]): LiveBase {
   const file = state.field(editorInfoField, false)?.file ?? null;
   const sourcePath = file?.path ?? "";
-  const env: Record<string, unknown> = {};
-  if (file) {
-    const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
-    if (fm) {
-      for (const [k, v] of Object.entries(fm)) env[k] = v;
-      if (fm.defines && typeof fm.defines === "object") Object.assign(env, fm.defines);
-    }
-  }
-  Object.assign(env, parseDefines(plugin.settings.defines));
+  const env = buildEnv(plugin.app, sourcePath, plugin);
   return {
     sourcePath,
     env,
     envKey: JSON.stringify(env),
     noteText: text,
-    termsKey: collectIndexTerms(text)
-      .map((t) => t.term)
-      .join("\u0000"),
-    citedKeys: collectCitedKeys(text),
+    termsKey: collectIndexTerms(text).map((t) => t.term).join("\u0000"),
+    citedKeys,
     cslStyle: plugin.settings.cslStyle,
     bibPath: plugin.settings.bibPath,
   };
 }
 
-/** Виджет для элемента плана (`liveplan.ts`). */
+export interface BlockRenderContext {
+  plugin: MarkdownVL;
+  base: LiveBase;
+  md: MarkdownIt;
+  from: number;
+  labels: LabelMap;
+}
+/** Типизированный рендерер блока: план сужается по `kind`. */
+export type BlockRenderer<K extends LiveBlockPlan["kind"] = LiveBlockPlan["kind"]> = (
+  plan: Extract<LiveBlockPlan, { kind: K }>,
+  ctx: BlockRenderContext
+) => WidgetType;
+
+type AnyBlockRenderer = (plan: LiveBlockPlan, ctx: BlockRenderContext) => WidgetType;
+
+const blockRenderers = new Map<string, AnyBlockRenderer>();
+
+/** Регистрирует рендерер блочного плана (самозаявление конструкции). */
+export function registerBlockRenderer<K extends LiveBlockPlan["kind"]>(
+  kind: K,
+  renderer: BlockRenderer<K>
+): void {
+  blockRenderers.set(kind, renderer);
+}
+
+export function getBlockRenderer(kind: string): AnyBlockRenderer | undefined {
+  return blockRenderers.get(kind);
+}
+
+export function listBlockRenderers(): string[] {
+  return [...blockRenderers.keys()].sort();
+}
+
+function registerBuiltinBlockRenderers(): void {
+  registerBlockRenderer("columns", (plan, c) => columnsWidget(c.from, plan.block, c.plugin, c.base, c.labels, c.md));
+  registerBlockRenderer("math", (plan, c) => mathWidget(c.from, plan.content));
+  registerBlockRenderer("fenced-div", (plan, c) => fencedDivWidget(c.from, plan.block, c.md));
+  registerBlockRenderer("directive", (plan, c) => {
+    const req: DirectiveRequest = {
+      name: plan.fence.name,
+      arg: plan.fence.arg,
+      options: plan.fence.options,
+      body: plan.fence.body,
+    };
+    return directiveWidget(c.plugin, req, c.base, c.from);
+  });
+  registerBlockRenderer("table", (plan, c) => tableWidget(c.from, plan.lines, c.plugin, c.base, c.labels, c.md));
+  registerBlockRenderer("grid-table", (plan, c) => gridTableWidget(c.from, plan.html, plan.raw));
+  registerBlockRenderer("def-list", (plan, c) => defListWidget(c.from, plan.range, c.md));
+  registerBlockRenderer("numlist", (plan, c) => numlistItemWidget(c.from, plan.item, c.labels, c.md));
+  registerBlockRenderer("page-break", (_plan, c) => pageBreakWidget(c.from));
+}
+
+registerBuiltinBlockRenderers();
+setBlockRendererRegistrar((kind, render) => registerBlockRenderer(kind, render));
+
+/** Виджет для элемента плана (`liveplan.ts`). Диспетчер через реестр. */
 function widgetFor(
   plan: LiveBlockPlan,
   plugin: MarkdownVL,
@@ -725,33 +473,10 @@ function widgetFor(
   from: number,
   labels: LabelMap
 ): WidgetType {
-  switch (plan.kind) {
-    case "columns":
-      return columnsWidget(from, plan.block, plugin, base, labels, md);
-    case "math":
-      return mathWidget(from, plan.content);
-    case "fenced-div":
-      return fencedDivWidget(from, plan.block, md);
-    case "directive": {
-      const req: DirectiveRequest = {
-        name: plan.fence.name,
-        arg: plan.fence.arg,
-        options: plan.fence.options,
-        body: plan.fence.body,
-      };
-      return directiveWidget(plugin, req, base, from);
-    }
-    case "table":
-      return tableWidget(from, plan.lines, plugin, base, labels, md);
-    case "grid-table":
-      return gridTableWidget(from, plan.html, plan.raw);
-    case "def-list":
-      return defListWidget(from, plan.range, md);
-    case "numlist":
-      return numlistItemWidget(from, plan.item, labels, md);
-    case "page-break":
-      return pageBreakWidget(from);
-  }
+  const r = blockRenderers.get(plan.kind);
+  if (r) return r(plan, { plugin, base, md, from, labels });
+  // fallback (не должно случаться для встроенных)
+  return pageBreakWidget(from);
 }
 
 /** Результат разбора заметки: от курсора не зависит — кэшируется по тексту. */
@@ -769,17 +494,29 @@ let parsedNote: ParsedNote | null = null;
  * Зависит только от текста, настроек и файла, поэтому кэшируется: при движении
  * курсора берём готовый результат и лишь пересобираем декорации.
  */
+let settingsKeyCache: { ref: unknown; key: string } | null = null;
+
+/** Строка настроек для кэша: пересчитывается только при смене объекта. */
+function settingsKey(settings: unknown): string {
+  const cached = settingsKeyCache;
+  if (cached && cached.ref === settings) return cached.key;
+  const key = JSON.stringify(settings);
+  settingsKeyCache = { ref: settings, key };
+  return key;
+}
+
 function parseNote(state: EditorState, plugin: MarkdownVL, md: MarkdownIt, text: string): ParsedNote {
   const file = state.field(editorInfoField, false)?.file ?? null;
-  const key = `${file?.path ?? ""}\u0000${JSON.stringify(plugin.settings)}\u0000${text}`;
+  const key = `${file?.path ?? ""}\u0000${settingsKey(plugin.settings)}\u0000${text}`;
   if (parsedNote?.key === key) return parsedNote;
-  const base = buildBase(state, plugin, text);
+  const ir = parseIR(text);
+  const base = buildBase(state, plugin, text, ir.citedKeys);
   parsedNote = {
     key,
     base,
-    // `true` — метки с номерами строк: нужны для перехода по ссылке.
+    // Метки — из общего IR (с номерами строк для перехода по ссылке).
     labels: plugin.settings.enableXrefs
-      ? collectLabelsWithNumlist(text, true)
+      ? new Map(ir.labels.map((l) => [l.id, { kind: l.kind, num: l.num, line: l.line }]))
       : new Map<string, LabelInfo>(),
     plans: planLiveBlocks(text, plugin.settings, { inline: (t) => renderInline(md, t) }),
   };
@@ -853,6 +590,16 @@ function build(state: EditorState, plugin: MarkdownVL, md: MarkdownIt): Decorati
       const ref = BLOCKREF_RE.exec(t);
       if (ref && !insideCode(ref.index, t.length - ref.index)) {
         ranges.push(Decoration.mark({ class: "vl-cm-attr" }).range(line.from + ref.index, line.from + t.length));
+      }
+
+      // Инлайн-сноска `^[…]` — слабая разметка (как чип).
+      INLINE_FN_RE.lastIndex = 0;
+      let fn: RegExpExecArray | null;
+      while ((fn = INLINE_FN_RE.exec(t))) {
+        if (insideCode(fn.index, fn[0].length)) continue;
+        ranges.push(
+          Decoration.mark({ class: "vl-cm-chip" }).range(line.from + fn.index, line.from + fn.index + fn[0].length)
+        );
       }
     }
 

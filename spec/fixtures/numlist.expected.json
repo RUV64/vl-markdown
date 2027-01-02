@@ -1,0 +1,54 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [
+      {
+        "line": 0,
+        "scheme": {
+          "styles": [
+            "1",
+            "a"
+          ],
+          "nodot": false
+        }
+      }
+    ],
+    "items": [
+      {
+        "line": 2,
+        "level": 1,
+        "number": "1.",
+        "heading": null,
+        "text": "Первый пункт",
+        "label": null
+      },
+      {
+        "line": 3,
+        "level": 2,
+        "number": "1.a.",
+        "heading": null,
+        "text": "Вложенный пункт",
+        "label": null
+      },
+      {
+        "line": 4,
+        "level": 1,
+        "number": "2.",
+        "heading": null,
+        "text": "Второй пункт",
+        "label": null
+      }
+    ]
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [],
+  "citedKeys": [],
+  "issues": []
+}

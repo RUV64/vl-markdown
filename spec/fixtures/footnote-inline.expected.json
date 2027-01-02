@@ -1,0 +1,34 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [],
+  "citedKeys": [],
+  "issues": [],
+  "footnotes": [
+    {
+      "line": 0,
+      "inline": true,
+      "label": null,
+      "group": null,
+      "text": "Инлайн-сноска."
+    },
+    {
+      "line": 0,
+      "inline": true,
+      "label": null,
+      "group": null,
+      "text": "Вторая."
+    }
+  ]
+}

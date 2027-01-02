@@ -11,6 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Contract submodule credentials
+        run: git config --global url."https://oauth2:${{ secrets.VL_REMOTE_TOKEN }}@gitlab.sovtehsnab.ru/".insteadOf "https://gitlab.sovtehsnab.ru/"
+      - name: Init contract submodule
+        run: git submodule update --init --recursive
 
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -29,6 +33,11 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      # Регрессия IR; IR↔IR оракул подключается, если рядом есть репозиторий VaultLine.
+      - name: Conformance (IR)
+        run: pnpm run conformance
+
 
       # Стенды читают release/vl-markdown-v.<version>/vl-markdown/main.js, поэтому сборка — до них.
       - name: Build

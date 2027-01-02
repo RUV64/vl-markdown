@@ -128,7 +128,14 @@ math-labels: перерисовка секции …      (шага больше
 
 | Модуль | Что |
 |---|---|
-| `render/pipeline.ts` | единый markdown-it (`markdown-it-myst-extras`) |
+| `render/pipeline.ts` | единый markdown-it + реестр md-плагинов (саморегистрация, `setMdPluginOrder`) |
+| `render/registry.ts` | реестры md-плагинов и LP block-pass (`register/list/setOrder`) |
+| `render/order.ts` | фазы/сортировка (`phase → order → after → id`) |
+| `render/directive-registry.ts` | чистый реестр директив (саморегистрация/диспетчер) |
+| `render/reading-order.ts` / `render/reading-pass-registry.ts` | явный порядок/реестр проходов чтения (`setReadingPassOrder`) |
+| `render/role-registry.ts` / `render/role-handlers.ts` | реестр имён ролей + общая фабрика role-handlers |
+| `render/env.ts` | общий `buildEnv` (frontmatter+defines) для reading/LP |
+| `render/constructs/index.ts` | единая точка импорта саморегистраций (подключается из `main.ts`) |
 | `render/mmd-table.ts` | MMD-таблицы: caption (в т.ч. алиасы `Table:`/`:` + метка), colspan, rowspan, multibody, `+` в разделителе; `tableCaption`, `parseTableCaption` |
 | `render/grid-table.ts` | grid-таблицы Pandoc `+---+` |
 | `render/fences.ts` | разбор `:::` и сеток **из исходника**, `renderFenceNode`, `applyFencesToSection` |
@@ -528,6 +535,47 @@ math-labels: перерисовка секции …      (шага больше
   (`src/i18n/`, `locales/{ru,en}.json`, настройка «Язык интерфейса»); команды
   режимов вывода `vl-mode-*`; константы — в JSON (`src/constants/catalog.json`,
   `icons.json`). Тесты: 273 → 288.
+- **Спек-первый шаг (контракт ГОСТ-пакета; реализаций ещё нет):** в общий словарь
+  добавлены `xrefKinds.doc` (`"док."`), директивы `objects`/`catalog`, секции
+  `headingAttrs` (`subtitle`) и `substFilters` (`pure`/`engine`); кириллические
+  алиасы `объекты`/`справочник`; в IR — необязательные поля `headings`/`footnotes`
+  (`irVersion` не менялся); новая схема `spec/project-index.schema.json` (шифры/номера
+  для превью). Кодоген выводит `HEADING_ATTR_NAMES`/`SUBST_FILTERS_PURE`/
+  `SUBST_FILTERS_ENGINE`; тест `tests/spec-data.test.ts` расширен. Копии словарей и
+  схем — в `vline/spec/`. Фикстуры под новые конструкции — следующим этапом.
+  См. `spec/README.md` (раздел «Контракт „спек-первый“»). Тесты: 368.
+- **Реализация IR-полей и заглушек (следующий шаг):** чистые парсеры
+  `src/render/headings.ts` (`parseHeadings`) и `src/render/footnotes.ts`
+  (`parseFootnotes`); IR `toIR` добавляет `headings`/`footnotes` **только когда
+  они есть** (иначе IR не меняется); фикстуры `heading-attrs.md`,
+  `footnote-inline.md`, `footnote-group.md`; тесты `tests/headings.test.ts`,
+  `tests/footnotes.test.ts`. Заглушки `{objects}`/`{catalog}` — в списке
+  плейсхолдеров `sourceBlock` (`directives/builtins.ts`). Осознанное расхождение
+  `heading-attrs.md` (`labels`) добавлено в `spec/oracle/known-divergences.json`.
+  Тесты: 378.
+- **Чтение/Live + CLI + оракул (следующий шаг):** `attributes.ts` вешает `{.class}`
+  на заголовок и снимает `key="value"` (`headingAttrs`) → `data-<key>`; новый
+  DOM-проход `render/footnotes-dom.ts` (`applyFootnotes`, проход `footnotes`,
+  порядок 145) рисует инлайн `^[…]` + `.vl-fn-list`; Live подсвечивает `key="value"`
+  и `^[…]`. Оракул (`scripts/conformance.mjs`) сравнивает `headings`/`footnotes`
+  (расхождений 0). Формат `project/documents.toml` — `spec/project-documents.schema.json`.
+  В движке: команда `vaultline project-index` пишет `project/.vl-index.json`.
+  Тесты: 378 (плагин), 17 + 22 (движок).
+- **P2 (архитектура):** проходы чтения `footnotes`/`mmd-tables`/`grid-tables` вынесены
+  в `constructs/{footnotes,tables}.ts` (`defineConstruct`); `mmd`-таблицы берутся из
+  модели; кэш `parseModelCached` по `sourcePath` (+ `clearModelCache` в `invalidateCaches`);
+  fuzz (`tests/parse-fuzz.test.ts`) и golden-DOM (`tests/footnotes-dom.test.ts`);
+  атрибуты заголовков разбираются из сырого текста (кавычки в `key="…"`).
+  В движке: модель проекта `_core/project_data.py` (YAML строгим загрузчиком + TOML-реестр),
+  `vaultline project-validate`, индекс — проекция модели. Тесты: 386 (плагин).
+- **Хвосты P2:** все проходы чтения вынесены в `constructs/*.ts` (`reading.ts` — только импорты);
+  `grid`-таблицы и фолбэк `def-lists` берут данные из модели (`parseModelCached(..., inline)`);
+  в движке `{objects}`/`{catalog}` рендерятся из `project_data` (`_core/project_render.py`
+  + обработчик в `myst/preprocess.py`). Тесты: 386 (плагин), 77 (движок).
+- **Контракт → submodule:** общий `spec/` вынесен в репозиторий `vl-remote`
+  и подключён как submodule `spec/shared/` в обоих репозиториях; кодоген/тесты/
+  конформанс читают `spec/shared/…`; локальный `spec:sync` и шаг CI убраны;
+  CI клонирует submodule (`submodules: recursive` / `GIT_SUBMODULE_STRATEGY`).
 
 ## 10. Состояние проекта
 

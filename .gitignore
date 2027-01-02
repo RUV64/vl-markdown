@@ -109,3 +109,5 @@ scripts/constants.json
 
 # pylock для AppImage (генерируется при сборке)
 /pylock.toml
+.cov/
+.covsrc/

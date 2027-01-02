@@ -17,6 +17,15 @@ test("заголовок: {#id} → id, атрибут убран из текс�
   assert.equal(h.textContent, "2. Атрибуты ");
 });
 
+test("заголовок: {.class} → класс на элементе, key=\"value\" → data-атрибут", () => {
+  const d = doc('<h1>Схема {.appendix subtitle="(справочное)"}</h1>');
+  applyInlineAttributes(d.body);
+  const h = d.querySelector("h1")!;
+  assert.ok(h.classList.contains("appendix"));
+  assert.equal(h.getAttribute("data-subtitle"), "(справочное)");
+  assert.equal(h.textContent, "Схема ");
+});
+
 test("заголовок: {#id .class} → id, класс убран", () => {
   const d = doc("<h3>Раздел {#sec-explicit .custom-class}</h3>");
   applyInlineAttributes(d.body);

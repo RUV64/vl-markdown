@@ -6,48 +6,16 @@
  */
 
 import { constructLabel } from "./labels";
+import { resolveDirectiveName } from "./aliases";
 import { codeLineMask } from "./code-regions";
 
+import { ADMONITION_NAMES as ADMONITION_NAME_LIST, ADMONITION_TYPES } from "./spec-data";
+
 /** Имена-«выноски» → тип Obsidian-callout (`> [!type]`). */
-export const ADMONITIONS: Record<string, string> = {
-  note: "note",
-  tip: "tip",
-  hint: "tip",
-  important: "important",
-  warning: "warning",
-  caution: "warning",
-  attention: "warning",
-  danger: "danger",
-  error: "danger",
-  seealso: "info",
-  info: "info",
-  todo: "todo",
-  abstract: "abstract",
-  summary: "abstract",
-  tldr: "abstract",
-  example: "example",
-  quote: "quote",
-  cite: "quote",
-  success: "success",
-  check: "success",
-  done: "success",
-  question: "question",
-  help: "question",
-  faq: "question",
-  failure: "danger",
-  fail: "danger",
-  missing: "danger",
-  bug: "danger",
-  dropdown: "note",
-};
+export const ADMONITIONS: Readonly<Record<string, string>> = ADMONITION_TYPES;
 
 /** Директивы, которые рендерятся как выноска (в т.ч. с версией). */
-export const ADMONITION_NAMES = new Set<string>([
-  ...Object.keys(ADMONITIONS),
-  "admonition",
-  "versionadded",
-  "versionchanged",
-]);
+export const ADMONITION_NAMES = new Set<string>(ADMONITION_NAME_LIST);
 
 export type DirectiveOptions = Record<string, string>;
 
@@ -460,7 +428,7 @@ export interface DirectiveFence {
   body: string;
 }
 
-const DIR_OPEN_RE = /^\s*(`{3,}|~{3,})\{([A-Za-z0-9_-]+)\}(?:[ \t]+(.*))?[ \t]*$/;
+const DIR_OPEN_RE = /^\s*(`{3,}|~{3,})\{([^\s{}]+)\}(?:[ \t]+(.*))?[ \t]*$/u;
 const FENCE_CLOSE_RE = /^\s*(`{3,}|~{3,})\s*$/;
 
 /** Находит фенсы-директивы ```{name} ARG``` в тексте (с номерами строк). */
@@ -487,7 +455,7 @@ export function parseDirectiveFences(text: string): DirectiveFence[] {
     out.push({
       startLine: i,
       endLine: end,
-      name: open[2].toLowerCase(),
+      name: resolveDirectiveName(open[2]),
       arg: (open[3] ?? "").trim(),
       options,
       body,

@@ -1,0 +1,22 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [
+    {
+      "line": 2
+    }
+  ],
+  "defLists": [],
+  "columns": [],
+  "labels": [],
+  "citedKeys": [],
+  "issues": []
+}

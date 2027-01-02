@@ -7,6 +7,7 @@
  */
 
 import { eachTextNode, escapeHtml, replaceTextWithHtml } from "../util";
+import { resolveDirectiveName } from "./aliases";
 
 export interface LabelInfo {
   kind: string;
@@ -82,7 +83,7 @@ const DIR_KIND: Record<string, string> = {
   code: "lst",
   sourcecode: "lst",
 };
-const DIR_OPEN_RE = /^\s*(?:`{3,}|~{3,})\{(figure|image|table|list-table|code-block|code|sourcecode)\}(?:[ \t]|$)/;
+const DIR_OPEN_RE = /^\s*(?:`{3,}|~{3,})\{([^\s{}]+)\}(?:[ \t]|$)/u;
 const FENCE_CLOSE_RE = /^\s*(?:`{3,}|~{3,})\s*$/;
 
 /**
@@ -148,12 +149,15 @@ export function collectLabels(noteText: string, withLines = false, skipLines?: S
     // `:name:` внутри директивы ```{figure}```/```{table}```/```{code-block}```.
     const dm = DIR_OPEN_RE.exec(line);
     if (dm) {
-      const kind = DIR_KIND[dm[1]];
+      const kind = DIR_KIND[resolveDirectiveName(dm[1])];
       for (let j = i + 1; j < lines.length; j++) {
         if (FENCE_CLOSE_RE.test(lines[j])) break;
         const nm = /^\s*:name:\s*(\S+)/.exec(lines[j]);
         if (nm) {
-          add(kind, [nm[1], `${kind}:${nm[1]}`], i);
+          // `:name:` может быть `label` или `kind:label` — не удваиваем вид.
+          // Для голой метки храним и её, и канонический `kind:label`.
+          const raw = nm[1];
+          add(kind, raw.includes(":") ? [raw] : [raw, `${kind}:${raw}`], i);
           break;
         }
       }

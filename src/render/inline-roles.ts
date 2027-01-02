@@ -11,29 +11,8 @@
 
 import { escapeHtml } from "../util";
 
-/** Роли-форматирование (без внешнего контекста). */
-export const SIMPLE_ROLE_NAMES = [
-  "sub",
-  "subscript",
-  "sup",
-  "superscript",
-  "u",
-  "underline",
-  "kbd",
-  "keyboard",
-  "del",
-  "delete",
-  "strike",
-  "sc",
-  "smallcaps",
-  "abbr",
-  "abbreviation",
-  "si",
-  "chem",
-  "chemicalFormula",
-  "download",
-  "button",
-] as const;
+import { SIMPLE_ROLE_NAMES } from "./spec-data";
+export { SIMPLE_ROLE_NAMES };
 
 /** `HTML (HyperText Markup Language)` → `<abbr title="…">HTML</abbr>`. */
 function abbrHtml(target: string): string {

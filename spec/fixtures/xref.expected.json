@@ -1,0 +1,39 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [
+    {
+      "id": "sec:intro",
+      "kind": "sec",
+      "num": 1,
+      "line": 0
+    }
+  ],
+  "citedKeys": [],
+  "issues": [],
+  "headings": [
+    {
+      "line": 0,
+      "level": 2,
+      "text": "Введение",
+      "id": null,
+      "classes": [],
+      "attrs": {},
+      "label": {
+        "kind": "sec",
+        "key": "intro"
+      }
+    }
+  ]
+}

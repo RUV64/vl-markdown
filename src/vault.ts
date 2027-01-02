@@ -1,6 +1,8 @@
 /** Доступ к vault: текст заметки и .bib (с кэшем; сбрасывается на modify). */
 
 import { App, TFile } from "obsidian";
+import { invalidateEnvCache } from "./render/env";
+import { clearModelCache } from "./render/ir";
 
 import { parseBib, type BibEntry } from "./render/citations";
 import { buildNoteIndex, type NoteIndex } from "./render/note-index";
@@ -74,6 +76,8 @@ export async function loadSnippets(app: App): Promise<Map<string, string>> {
 }
 
 export function invalidateCaches(path?: string): void {
+  invalidateEnvCache();
+  clearModelCache();
   if (!path) {
     noteCache.clear();
     bibCache.clear();

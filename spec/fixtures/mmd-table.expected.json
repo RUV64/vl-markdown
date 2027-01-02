@@ -1,0 +1,25 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [
+    {
+      "startLine": 0,
+      "endLine": 4,
+      "caption": "Таблица 1: Пример",
+      "label": null
+    }
+  ],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [],
+  "citedKeys": [],
+  "issues": []
+}

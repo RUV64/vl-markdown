@@ -1,0 +1,24 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [
+    {
+      "startLine": 0,
+      "endLine": 2,
+      "content": "E = mc^2"
+    }
+  ],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [],
+  "citedKeys": [],
+  "issues": []
+}

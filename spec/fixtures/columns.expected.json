@@ -1,0 +1,36 @@
+{
+  "irVersion": 1,
+  "fences": [
+    {
+      "startLine": 0,
+      "endLine": 7,
+      "colons": 4,
+      "classes": [
+        "grid"
+      ],
+      "id": null,
+      "arg": "2"
+    }
+  ],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [
+    {
+      "startLine": 0,
+      "endLine": 7,
+      "cols": 2,
+      "items": 2
+    }
+  ],
+  "labels": [],
+  "citedKeys": [],
+  "issues": []
+}

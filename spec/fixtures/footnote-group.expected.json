@@ -1,0 +1,48 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [],
+  "citedKeys": [],
+  "issues": [],
+  "footnotes": [
+    {
+      "line": 0,
+      "inline": true,
+      "label": null,
+      "group": "группа слов",
+      "text": "Пояснение к группе."
+    },
+    {
+      "line": 0,
+      "inline": true,
+      "label": null,
+      "group": null,
+      "text": "Пояснение к группе."
+    },
+    {
+      "line": 2,
+      "inline": false,
+      "label": "stand",
+      "group": null,
+      "text": ""
+    },
+    {
+      "line": 4,
+      "inline": false,
+      "label": "stand",
+      "group": null,
+      "text": "Текст именованной сноски."
+    }
+  ]
+}

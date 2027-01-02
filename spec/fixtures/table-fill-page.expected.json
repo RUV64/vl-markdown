@@ -1,0 +1,36 @@
+{
+  "irVersion": 1,
+  "fences": [
+    {
+      "startLine": 0,
+      "endLine": 7,
+      "colons": 3,
+      "classes": [
+        "table"
+      ],
+      "id": null,
+      "arg": "Функции системы"
+    }
+  ],
+  "directives": [],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [
+    {
+      "startLine": 4,
+      "endLine": 6,
+      "caption": null,
+      "label": null
+    }
+  ],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [],
+  "citedKeys": [],
+  "issues": []
+}

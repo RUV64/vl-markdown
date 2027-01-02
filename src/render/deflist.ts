@@ -11,6 +11,7 @@
  */
 
 import { logStep } from "../debug";
+import { codeLineMask } from "./code-regions";
 import { createEl, htmlFragment, ownerDoc } from "../util";
 
 function isElement(node: Node): node is Element {
@@ -217,11 +218,14 @@ const CAPTION_ALIAS_RE = /^\s*(?:Table|Figure|Source|Listing|Listings)\s*:/i;
  */
 export function parseDefListRanges(text: string): DefListRange[] {
   const lines = text.split(/\r?\n/);
+  // Строки внутри блоков кода — не термины (`:name:` директивы иначе выглядят
+  // как определение). Паритет с code-mask в VaultLine.
+  const mask = codeLineMask(text);
   const out: DefListRange[] = [];
   let i = 0;
   while (i < lines.length) {
     const term = lines[i];
-    if (!term.trim() || DEF_LINE_RE.test(term) || NOT_A_TERM_RE.test(term) || CAPTION_ALIAS_RE.test(term)) {
+    if (mask[i] || !term.trim() || DEF_LINE_RE.test(term) || NOT_A_TERM_RE.test(term) || CAPTION_ALIAS_RE.test(term)) {
       i++;
       continue;
     }

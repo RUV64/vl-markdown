@@ -8,6 +8,7 @@
 import { inlineCodeRanges } from "./code-regions";
 import { SIMPLE_ROLE_NAMES } from "./inline-roles";
 import { CITE_ROLE_NAMES, CONTEXT_ROLE_NAMES, REF_ROLE_NAMES } from "./roles";
+import { aliasRoleNames } from "./aliases";
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -17,6 +18,7 @@ const ROLE_NAME_ALT = [
   ...CITE_ROLE_NAMES,
   ...CONTEXT_ROLE_NAMES,
   ...SIMPLE_ROLE_NAMES,
+  ...aliasRoleNames(),
 ]
   .sort((a, b) => b.length - a.length)
   .map(escapeRe)

@@ -1,0 +1,42 @@
+{
+  "irVersion": 1,
+  "fences": [],
+  "directives": [
+    {
+      "startLine": 0,
+      "endLine": 2,
+      "name": "note",
+      "arg": "",
+      "options": {}
+    },
+    {
+      "startLine": 4,
+      "endLine": 8,
+      "name": "figure",
+      "arg": "img.png",
+      "options": {
+        "name": "fig:logo"
+      }
+    }
+  ],
+  "math": [],
+  "numlist": {
+    "directives": [],
+    "items": []
+  },
+  "tables": [],
+  "grids": [],
+  "pageBreaks": [],
+  "defLists": [],
+  "columns": [],
+  "labels": [
+    {
+      "id": "fig:logo",
+      "kind": "fig",
+      "num": 1,
+      "line": 4
+    }
+  ],
+  "citedKeys": [],
+  "issues": []
+}
