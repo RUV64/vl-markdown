@@ -9,6 +9,7 @@
 import "./restore-code";
 import "./numlist";
 import "./fenced-divs";
+import "./page-format";
 import "./def-lists";
 import "./images";
 import "./math";

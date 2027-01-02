@@ -57,6 +57,7 @@ export const DEFAULT_READING_PASS_ORDER: Record<string, number> = {
   "page-break": 20,
   "numlist": 30,
   "fences": 40,
+  "page-format": 45,
   "columns-callout": 50,
   "def-lists": 60,
   "data-uri-images": 70,

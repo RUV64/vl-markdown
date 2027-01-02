@@ -625,3 +625,26 @@
     display: flex;
     gap: 0.4em;
 }
+
+/* VL: маркеры формата/ориентации секций и fill_page (превью).
+   Движок печатает их отдельными страницами; в Obsidian показываем бейдж/контур. */
+.vl-page-format,
+.vl-fill-page {
+    position: relative;
+    outline: 1px dashed var(--text-faint, #999);
+    outline-offset: 2px;
+}
+
+.vl-page-format-badge {
+    display: inline-block;
+    font-size: 0.7em;
+    line-height: 1.4;
+    padding: 0 0.4em;
+    margin-right: 0.4em;
+    border-radius: 3px;
+    background: var(--background-modifier-border, rgba(128, 128, 128, 0.25));
+    color: var(--text-muted, #666);
+    vertical-align: middle;
+    white-space: nowrap;
+}
+

@@ -2,6 +2,7 @@
 
 import { chipBlock } from "../chips";
 import { registerDirective } from "../directive-registry";
+import { markFillPage } from "../page-format";
 import { PLACEHOLDER_DIRECTIVES } from "../spec-data";
 import {
   admonitionTitle,
@@ -61,6 +62,10 @@ function registerBuiltinDirectives(): void {
       md = table;
     }
     await render(ctx, target, (capLine ? capLine + "\n\n" : "") + md);
+    const fillRows = options["fill-rows"] ?? "";
+    if (options["fill-page"] || fillRows) {
+      markFillPage(target, fillRows ? `fill_page · ${fillRows}` : "fill_page");
+    }
   });
   registerDirective(["code-block", "code", "code-cell", "sourcecode"], renderCodeBlock);
   registerDirective(["figure", "image"], renderFigure);
